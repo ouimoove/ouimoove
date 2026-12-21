@@ -75,7 +75,7 @@ export function ProfileModal({
   }
 
   const sectionStyle = { marginTop: 18, padding: '18px 20px', background: 'var(--cream)', borderRadius: 24 }
-  const sectionTitle = { fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '1.08rem', color: 'var(--plum)', marginBottom: 6 }
+  const sectionTitle = { fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.08rem', color: 'var(--plum)', marginBottom: 6 }
   const sectionSub   = { color: 'var(--muted)', fontSize: '0.86rem', lineHeight: 1.5, marginBottom: 12 }
 
   return (
@@ -149,7 +149,7 @@ export function ProfileModal({
                 <p style={sectionSub}>
                   Téléchargez une pièce d'identité (CNI, passeport ou permis de conduire) pour obtenir le badge ✓ Vérifié sur votre profil.
                 </p>
-                <label style={{ display: 'block', background: verifFile ? 'rgba(139,34,118,.08)' : '#fff', border: `2px dashed ${verifFile ? 'var(--purple)' : '#e4d3df'}`, borderRadius: 16, padding: '14px', textAlign: 'center', cursor: 'pointer', transition: 'all .2s' }}>
+                <label style={{ display: 'block', background: verifFile ? 'rgba(139,34,118,.08)' : '#fff', border: `2px dashed ${verifFile ? 'var(--purple)' : 'var(--line)'}`, borderRadius: 16, padding: '14px', textAlign: 'center', cursor: 'pointer', transition: 'background-color .16s, border-color .16s, color .16s' }}>
                   <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => setVerifFile(e.target.files?.[0] || null)} />
                   {verifFile
                     ? <span style={{ color: 'var(--purple3)', fontSize: '0.85rem', fontWeight: 600 }}><Icon name="file" /> {verifFile.name}</span>
@@ -159,7 +159,7 @@ export function ProfileModal({
                 <button
                   onClick={submitVerif}
                   disabled={!verifFile || verifLoading}
-                  style={{ marginTop: 10, width: '100%', background: 'var(--purple)', color: '#fff', border: 'none', borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 700, cursor: (!verifFile || verifLoading) ? 'not-allowed' : 'pointer', opacity: (!verifFile || verifLoading) ? 0.6 : 1 }}
+                  style={{ marginTop: 10, width: '100%', background: 'var(--purple)', color: '#fff', border: 'none', borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 600, cursor: (!verifFile || verifLoading) ? 'not-allowed' : 'pointer', opacity: (!verifFile || verifLoading) ? 0.6 : 1 }}
                 >
                   {verifLoading ? 'Envoi…' : 'Soumettre pour vérification'}
                 </button>
@@ -178,7 +178,7 @@ export function ProfileModal({
             ) : (
               <>
                 <textarea
-                  style={{ width: '100%', background: '#fff', border: '2px solid #e4d3df', borderRadius: 16, padding: '11px 14px', color: 'var(--text)', fontSize: '0.85rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+                  style={{ width: '100%', background: '#fff', border: '1px solid var(--line)', borderRadius: 16, padding: '11px 14px', color: 'var(--text)', fontSize: '0.85rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
                   rows={3}
                   placeholder="Décrivez votre projet (type d'événements, ville, fréquence…)"
                   value={applyReason}
@@ -188,7 +188,7 @@ export function ProfileModal({
                 <button
                   onClick={submitApply}
                   disabled={applyStatus === 'loading'}
-                  style={{ marginTop: 8, width: '100%', background: 'var(--orange)', color: 'var(--plum)', border: 'none', borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 700, cursor: applyStatus === 'loading' ? 'not-allowed' : 'pointer', opacity: applyStatus === 'loading' ? 0.7 : 1 }}
+                  style={{ marginTop: 8, width: '100%', background: 'var(--orange)', color: 'var(--plum)', border: 'none', borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 600, cursor: applyStatus === 'loading' ? 'not-allowed' : 'pointer', opacity: applyStatus === 'loading' ? 0.7 : 1 }}
                 >
                   {applyStatus === 'loading' ? 'Envoi…' : 'Envoyer la demande'}
                 </button>
@@ -210,7 +210,7 @@ export function ProfileModal({
                 if (pushState === 'granted') { setPushState('loading'); await onUnsubscribePush?.(); setPushState('default') }
                 else { setPushState('loading'); const ok = await onSubscribePush?.(); setPushState(ok ? 'granted' : (Notification.permission === 'denied' ? 'denied' : 'default')) }
               }}
-              style={{ width: '100%', border: 0, borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 700, cursor: pushState === 'loading' ? 'not-allowed' : 'pointer', background: pushState === 'granted' ? 'rgba(239,68,68,.1)' : 'var(--purple)', color: pushState === 'granted' ? 'var(--danger)' : '#fff', opacity: pushState === 'loading' ? 0.6 : 1 }}
+              style={{ width: '100%', border: 0, borderRadius: 999, padding: '12px 0', fontSize: '0.92rem', fontWeight: 600, cursor: pushState === 'loading' ? 'not-allowed' : 'pointer', background: pushState === 'granted' ? 'rgba(239,68,68,.1)' : 'var(--purple)', color: pushState === 'granted' ? 'var(--danger)' : '#fff', opacity: pushState === 'loading' ? 0.6 : 1 }}
             >
               {pushState === 'loading' ? '…' : pushState === 'granted' ? 'Désactiver les notifications' : 'Activer les notifications'}
             </button>

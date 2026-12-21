@@ -1,114 +1,108 @@
 .empty { text-align: center; padding: 56px 0; color: var(--muted); }
 .emptyIcon {
-  width: 84px; height: 84px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--lilac); color: var(--purple); font-size: 2.2rem;
+  width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg3); color: var(--muted); font-size: 1.5rem;
 }
-.empty p { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--plum); }
+.empty p { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--plum); }
 .emptySub { font-family: var(--font-body) !important; font-weight: 400 !important; font-size: .9rem !important; color: var(--muted) !important; margin-top: 4px; }
 
 /* ── Ticket: a boarding-pass style card ── */
 .ticket {
   position: relative; overflow: hidden; margin-bottom: 24px;
-  background: var(--cream); border: 2px solid var(--line); border-radius: 30px;
-  box-shadow: var(--shadow-md);
-  transition: transform .3s var(--ease-out), box-shadow .3s;
+  background: var(--cream); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: var(--shadow-sm);
 }
-.ticket:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
 .ticketRefunded { opacity: .6; }
-.ticketRefunded:hover { transform: none; }
 
 /* header band */
 .ticketHeader {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 16px 22px;
-  background:
-    radial-gradient(circle at 92% -30%, rgba(244,154,14,.55), transparent 55%),
-    linear-gradient(135deg, var(--plum), var(--deep) 55%, var(--purple));
+  padding: 16px 24px;
+  background: var(--plum);
 }
 .headerLeft { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brandOui, .brandMoove { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; letter-spacing: -.5px; line-height: 1; }
+.brandOui, .brandMoove { font-family: var(--font-display); font-weight: 600; font-size: 1.4rem; letter-spacing: -.5px; line-height: 1; }
 .brandOui { color: #fff; }
 .brandMoove { color: var(--orange); margin-left: -12px; }
 .headerTag {
-  font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.6); text-transform: uppercase; letter-spacing: 1.4px;
+  font-size: .8125rem; font-weight: 400; color: rgba(255,255,255,.7);
   border-left: 1px solid rgba(255,255,255,.25); padding-left: 12px; white-space: nowrap;
 }
 .statusBadge {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
-  padding: 6px 14px; border-radius: var(--pill); font-size: .76rem; font-weight: 700;
+  padding: 4px 10px; border-radius: 6px; font-size: .8125rem; font-weight: 500;
 }
 .badgeOk { background: #fff; color: #178a45; }
 .badgeRefunded { background: rgba(255,255,255,.18); color: #fff; }
 
 /* event + ticket types */
 .eventName {
-  padding: 22px 24px 8px; font-family: var(--font-display); font-weight: 800;
-  font-size: 1.6rem; line-height: 1.12; color: var(--plum);
+  padding: 24px 24px 8px; font-family: var(--font-display); font-weight: 600;
+  font-size: 1.5rem; line-height: 1.15; color: var(--plum);
 }
-.tagRow { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 22px; }
+.tagRow { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 24px; }
 .tag {
-  background: var(--lilac); color: var(--purple); border-radius: var(--pill);
-  padding: 5px 14px; font-size: .8rem; font-weight: 700;
+  background: #fff; color: var(--text2); border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; font-size: .8125rem; font-weight: 500;
 }
 
 /* perforation with side notches that "cut" the card */
 .tearLine { position: relative; display: flex; align-items: center; }
 .notchLeft, .notchRight {
   flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; z-index: 2;
-  background: #fff; border: 2px solid var(--line);
+  background: #fff; border: 1px solid var(--line);
 }
 .notchLeft { margin-left: -15px; border-left-color: #fff; }
 .notchRight { margin-right: -15px; border-right-color: #fff; }
-.dashes { flex: 1; border-top: 2px dashed #e4d3df; }
-.scissors { color: #c5aebd; padding: 0 10px; display: inline-flex; font-size: 1rem; }
+.dashes { flex: 1; border-top: 1.5px dashed #ddd4ca; }
 
 /* QR */
-.qrSection { display: flex; align-items: center; gap: 24px; padding: 22px 26px 18px; background: #fff; }
+.qrSection { display: flex; align-items: center; gap: 24px; padding: 24px; background: #fff; }
 .qrWrap {
-  flex-shrink: 0; line-height: 0; padding: 12px; background: #fff; border-radius: 24px;
-  border: 2px solid var(--lilac); box-shadow: 0 10px 28px rgba(139,34,118,.12);
+  flex-shrink: 0; line-height: 0; padding: 8px; background: #fff; border-radius: 12px;
+  border: 1px solid var(--line);
 }
-.qrImg { display: block; border-radius: 12px; }
+.qrImg { display: block; border-radius: 4px; }
 .qrMeta { flex: 1; min-width: 0; }
-.qrLabel { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px; color: var(--orange); margin-bottom: 8px; }
-.qrRef { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-weight: 700; font-size: 1.25rem; letter-spacing: .12em; color: var(--plum); margin-bottom: 6px; }
-.qrDate { font-size: .88rem; color: var(--muted); margin-bottom: 12px; }
-.qrTotal { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--purple); }
+.qrLabel { font-size: .875rem; font-weight: 500; color: var(--purple); margin-bottom: 8px; }
+.qrRef { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-weight: 500; font-size: 1.125rem; color: var(--plum); margin-bottom: 4px; }
+.qrDate { font-size: .875rem; color: var(--muted); margin-bottom: 12px; }
+.qrTotal { font-weight: 600; font-size: 1.25rem; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* line items and resale */
-.itemsList { padding: 14px 26px 22px; background: #fff; border-top: 1px dashed #e4d3df; }
-.itemRow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: .92rem; color: #5c4d59; }
+.itemsList { padding: 12px 24px 20px; background: #fff; border-top: 1px solid var(--line); }
+.itemRow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; font-size: .9375rem; color: var(--text2); font-variant-numeric: tabular-nums; }
 .struck { text-decoration: line-through; color: var(--muted); }
-.soldTag { color: var(--danger); font-size: .74rem; font-weight: 700; margin-left: 8px; }
-.validated { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: #178a45; background: #e8f6ee; border-radius: var(--pill); padding: 4px 12px; margin: 2px 0 6px; }
+.soldTag { color: var(--danger); font-size: .8125rem; font-weight: 500; margin-left: 8px; }
+.validated { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 500; color: var(--success); margin: 0 0 8px; }
 
 .resaleWrap { margin: 4px 0 8px; }
 .btnResale, .btnGhostSm, .btnDangerSm, .btnSell {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap;
-  font-family: var(--font-body); font-weight: 700; border-radius: var(--pill);
-  transition: background .2s, color .2s, border-color .2s, transform .2s var(--ease-out);
+  font-family: var(--font-body); font-weight: 500; border-radius: var(--radius-sm);
+  transition: background-color .16s var(--ease-out), color .16s var(--ease-out), border-color .16s var(--ease-out);
 }
-.btnResale { background: #fff; border: 1.5px solid #e4d3df; color: var(--purple); font-size: .8rem; padding: 7px 16px; }
-.btnResale:hover { background: var(--lilac); border-color: var(--purple); transform: translateY(-2px); }
-.btnGhostSm { background: #fff; border: 1.5px solid #e4d3df; color: var(--muted); width: 36px; height: 36px; padding: 0; }
-.btnGhostSm:hover { color: var(--purple); border-color: var(--purple); }
-.btnDangerSm { background: #fff; border: 1.5px solid rgba(226,61,61,.4); color: var(--danger); font-size: .76rem; padding: 6px 14px; }
-.btnDangerSm:hover { background: var(--danger); color: #fff; }
-.btnSell { background: var(--orange); border: 0; color: var(--plum); font-size: .84rem; padding: 9px 20px; box-shadow: 0 6px 16px rgba(244,154,14,.32); }
-.btnSell:hover:not(:disabled) { transform: translateY(-2px); }
+.btnResale { background: #fff; border: 1px solid var(--line); color: var(--text); font-size: .875rem; height: 32px; padding: 0 12px; }
+.btnResale:hover { background: var(--bg3); border-color: #d6cdc3; }
+.btnGhostSm { background: #fff; border: 1px solid var(--line); color: var(--muted); width: 36px; height: 36px; padding: 0; }
+.btnGhostSm:hover { color: var(--text); border-color: #d6cdc3; }
+.btnDangerSm { background: #fff; border: 1px solid rgba(201,52,52,.3); color: var(--danger); font-size: .8125rem; height: 32px; padding: 0 12px; }
+.btnDangerSm:hover { background: #fbeeee; }
+.btnSell { background: var(--orange); border: 0; color: var(--plum); font-size: .875rem; font-weight: 600; height: 36px; padding: 0 16px; }
+.btnSell:hover:not(:disabled) { background: #e88f05; }
 .btnSell:disabled { opacity: .6; cursor: default; }
 .resaleForm { display: flex; gap: 8px; align-items: center; }
 .resaleInput {
-  flex: 1; min-width: 0; background: #fff; border: 2px solid #e4d3df; border-radius: var(--pill);
-  padding: 9px 16px; color: var(--text); font-family: var(--font-body); font-size: .86rem; outline: none;
-  transition: border-color .2s, box-shadow .2s;
+  flex: 1; min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  height: 36px; padding: 0 12px; color: var(--text); font-family: var(--font-body); font-size: .9375rem; outline: none;
+  transition: border-color .16s var(--ease-out);
 }
-.resaleInput:focus { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(139,34,118,.12); }
+.resaleInput:focus { border-color: var(--purple); }
 .listingBox {
-  display: flex; align-items: center; gap: 10px; background: #fff7e8; border: 1.5px solid rgba(244,154,14,.4);
-  border-radius: 18px; padding: 8px 14px;
+  display: flex; align-items: center; gap: 12px; background: #fdf6ea; border: 1px solid #f0dcb8;
+  border-radius: 12px; padding: 8px 8px 8px 12px;
 }
-.listingText { flex: 1; font-size: .84rem; font-weight: 600; color: #b36b00; }
+.listingText { flex: 1; font-size: .875rem; font-weight: 500; color: var(--orange-ink); display: inline-flex; align-items: center; gap: 6px; }
 
 @media (max-width: 520px) {
   .ticketHeader { padding: 14px 16px; }
@@ -119,4 +113,4 @@
   .itemsList { padding: 12px 18px 18px; }
   .resaleForm { flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: reduce) { .ticket, .btnResale, .btnSell { transition: none; } .ticket:hover { transform: none; } }
+

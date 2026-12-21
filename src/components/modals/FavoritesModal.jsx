@@ -1,7 +1,8 @@
 import { Modal, ModalHeader, ModalBody } from '../Modal.jsx'
 import { formatDate } from '../../utils/helpers.js'
 import styles from './FavoritesModal.module.css'
-import { Icon, categoryIcon } from '../Icon.jsx'
+import { Icon } from '../Icon.jsx'
+import { DateStub } from '../DateStub.jsx'
 
 export function FavoritesModal({ open, events, favorites, onClose, onOpenEvent, onToggleFav }) {
   const favEvents = events.filter((e) => favorites.includes(e.id))
@@ -23,7 +24,7 @@ export function FavoritesModal({ open, events, favorites, onClose, onOpenEvent, 
           <div className={styles.list}>
             {favEvents.map((e, i) => (
               <div key={e.id} className={styles.row} style={{ '--i': i }}>
-                <div className={styles.emoji}><Icon name={categoryIcon(e.category)} /></div>
+                <DateStub date={e.date} size="sm" className={styles.stub} />
                 <div className={styles.info}>
                   <div className={styles.title}>{e.title}</div>
                   <div className={styles.meta}>
@@ -33,7 +34,7 @@ export function FavoritesModal({ open, events, favorites, onClose, onOpenEvent, 
                   </div>
                 </div>
                 <div className={styles.actions}>
-                  <button className={styles.viewBtn} onClick={() => { onClose(); onOpenEvent(e.id) }}>Voir <Icon name="arrow" /></button>
+                  <button className={styles.viewBtn} onClick={() => { onClose(); onOpenEvent(e.id) }}>Voir <Icon name="arrow" size={16} /></button>
                   <button className={styles.removeBtn} onClick={() => onToggleFav(e.id)} aria-label="Retirer des favoris"><Icon name="x" size="0.95rem" /></button>
                 </div>
               </div>

@@ -72,7 +72,7 @@ export function SeviziSuggestions({ category }) {
           <div className={s.vendorGrid}>
             {state.vendors.map((v) => (
               <article key={v.id} className={s.vendorCard}>
-                <div className={s.vendorPhoto}>{v.photo_url ? <img src={v.photo_url} alt="" loading="lazy" /> : <span aria-hidden="true"><Icon glyph={c?.icon || '✨'} /></span>}</div>
+                <div className={s.vendorPhoto}>{v.photo_url ? <img src={v.photo_url} alt="" loading="lazy" /> : <span aria-hidden="true"><Icon glyph={c?.icon || '🏪'} /></span>}</div>
                 <div className={s.vendorBody}>
                   <div className={s.spread}>
                     <span className={s.vendorName}>{v.name}</span>

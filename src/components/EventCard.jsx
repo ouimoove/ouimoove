@@ -1,18 +1,18 @@
-import { formatDate, minPrice, fmtPrice, dateParts } from '../utils/helpers.js'
+import { formatDate, minPrice, fmtPrice } from '../utils/helpers.js'
 import { useReveal } from '../hooks/useReveal.js'
 import styles from './EventCard.module.css'
 import { Icon, categoryIcon } from './Icon.jsx'
+import { DateStub } from './DateStub.jsx'
 
 export function EventCard({ event, isFav, onOpen, onToggleFav, index = 0 }) {
   const mp = minPrice(event)
-  const { day, mon } = dateParts(event.date)
   const [ref, shown] = useReveal()
 
   return (
     <article
       ref={ref}
       className={[styles.card, shown ? styles.in : ''].join(' ')}
-      style={{ '--d': `${(index % 3) * 90}ms` }}
+      style={{ '--d': `${(index % 3) * 50}ms` }}
       onClick={() => onOpen(event.id)}
     >
       <div className={styles.imgWrap}>
@@ -36,12 +36,7 @@ export function EventCard({ event, isFav, onOpen, onToggleFav, index = 0 }) {
         >
           <Icon name="heart" size="1.05rem" style={isFav ? { fill: 'currentColor' } : undefined} />
         </button>
-        {day && (
-          <div className={styles.dateTile} aria-hidden="true">
-            <b>{day}</b>
-            <small>{mon}</small>
-          </div>
-        )}
+        <DateStub date={event.date} className={styles.date} />
       </div>
       <div className={styles.body}>
         <h3 className={styles.title}>{event.title}</h3>
@@ -54,7 +49,7 @@ export function EventCard({ event, isFav, onOpen, onToggleFav, index = 0 }) {
           <div className={styles.price}>
             {fmtPrice(mp)}{mp > 0 && <small> / billet</small>}
           </div>
-          <button className={styles.viewBtn}>Voir <Icon name="arrow" /></button>
+          <button className={styles.viewBtn}>Voir <Icon name="arrow" size={16} /></button>
         </div>
       </div>
     </article>

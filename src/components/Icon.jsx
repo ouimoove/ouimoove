@@ -33,7 +33,7 @@ const ICONS = {
 const GLYPHS = {
   '#️⃣': 'tag', '#⃣': 'tag',
   '🤵': 'user', '👰': 'user', '🎸': 'music', '🙏': 'heart',
-  '🎉': 'sparkles', '✨': 'sparkles', '🚀': 'rocket', '🔥': 'flame', '💡': 'idea',
+  '🎉': 'ticket', '✨': 'calendar', '🚀': 'rocket', '🔥': 'flame', '💡': 'idea',
   '💍': 'ring', '💐': 'flower', '🌸': 'flower', '🎀': 'gift', '🎁': 'gift', '🎂': 'cake',
   '🎟️': 'ticket', '🎟': 'ticket', '🎤': 'mic', '🎵': 'music', '🎶': 'music', '🎪': 'tent', '🎭': 'masks',
   '🎥': 'video', '📷': 'camera', '📸': 'camera',
@@ -52,7 +52,7 @@ const GLYPHS = {
   '📘': 'book', '📖': 'book', '🗂️': 'folder', '📁': 'folder', '🗑️': 'trash',
   '🍽️': 'food', '🥂': 'wine', '🍾': 'wine', '👗': 'shirt', '💄': 'brush', '🧵': 'scissors', '✂': 'scissors',
   '🧺': 'bag', '🐐': 'bird', '🪶': 'feather', '⚽': 'ball', '💻': 'laptop', '⚙️': 'settings',
-  '↩': 'undo', '↗': 'external', '🟡': 'sparkles',
+  '↩': 'undo', '↗': 'external', '🟡': 'calendar',
 }
 // Event categories -> icon (used for events that have no photo).
 const CATEGORY_ICONS = { Musique: 'music', Festival: 'tent', Sport: 'trophy', Tech: 'laptop', Culturel: 'masks', Gastronomie: 'food', Mariage: 'ring' }
@@ -60,7 +60,7 @@ export const categoryIcon = (category) => CATEGORY_ICONS[category] || 'ticket'
 
 export const hasIcon = (glyph) => Boolean(GLYPHS[glyph])
 
-export function Icon({ name, glyph, size = '1.1em', strokeWidth = 2, className, style, ...rest }) {
+export function Icon({ name, glyph, size = '1.1em', strokeWidth = 1.6, className, style, ...rest }) {
   const Cmp = ICONS[name || GLYPHS[glyph]]
   if (!Cmp) return glyph ? <span aria-hidden="true">{glyph}</span> : null
   return (

@@ -216,7 +216,7 @@ export function Wizard() {
             )}
             {a.extras.map((x, i) => (
               <div key={x.id} className={s.stepRow}>
-                <div className={s.strong}><Icon name="sparkles" /> {x.title}</div>
+                <div className={s.strong}><Icon name="calendar" /> {x.title}</div>
                 <Field label="Date"><Input type="date" value={x.date || ''} onChange={(e) => set({ extras: a.extras.map((y, j) => (j === i ? { ...y, date: e.target.value } : y)) })} /></Field>
                 <span />
               </div>

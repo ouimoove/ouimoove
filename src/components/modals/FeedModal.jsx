@@ -115,8 +115,8 @@ function PostForm({ events, onSubmit, onCancel, toast }) {
           borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', cursor: 'pointer',
         }}>Annuler</button>
         <button onClick={submit} disabled={busy} style={{
-          flex: 2, background: 'linear-gradient(135deg, var(--orange), var(--orange2))', color: '#fff',
-          border: 'none', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', fontWeight: 700,
+          flex: 2, background: 'var(--orange)', color: 'var(--plum)',
+          border: 'none', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', fontWeight: 600,
           cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.7 : 1,
         }}>{busy ? 'Publication…' : 'Publier'}</button>
       </div>
@@ -131,7 +131,7 @@ function PostCard({ post, currentUserId, onDelete }) {
     <div style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden', marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px 8px' }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)' }}>{post.userName}</div>
+          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text)' }}>{post.userName}</div>
           <div style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: 1 }}>{timeAgo(post.createdAt)}</div>
         </div>
         {isOwn && (
@@ -176,10 +176,10 @@ export function FeedModal({ open, posts, events, loading, currentUserId, onClose
         {!showForm && (
           <button onClick={() => setShowForm(true)} style={{
             width: '100%', marginBottom: 20, padding: '12px 0', borderRadius: 12, border: 'none',
-            background: 'linear-gradient(135deg, var(--purple), var(--purple2))', color: '#fff',
-            fontWeight: 700, fontSize: '0.92rem', cursor: 'pointer',
+            background: 'var(--plum)', color: '#fff',
+            fontWeight: 600, fontSize: '0.92rem', cursor: 'pointer',
           }}>
-            <Icon name="sparkles" /> Partager un moment
+            <Icon name="camera" /> Partager un moment
           </button>
         )}
 

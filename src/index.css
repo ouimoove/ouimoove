@@ -2,35 +2,45 @@
 
 :root {
   --sat: env(safe-area-inset-top, 0px); /* top safe area; 0 inside the native app */
-  --bg:       #fbf7f3;   /* warm off-white */
+  /* Warm neutral ramp: paper tickets, evening venues. Surfaces stay neutral;
+     colour lives in event photos and the ticket itself. */
+  --bg:       #f8f5f0;   /* page */
   --bg2:      #ffffff;   /* cards / modals */
-  --bg3:      #f3edf0;   /* subtle plum-tinted surface (inputs, chips) */
+  --bg3:      #f1ece5;   /* raised: inputs, chips, icon wells */
   --card:     #ffffff;
-  --border:   rgba(36,18,46,0.10);
-  --orange:   #f49a0e;   /* logo amber (exact) */
+  --border:   rgba(42,21,48,0.10);
+  --line:     #e9e3db;   /* hairline on light surfaces */
+
+  /* Brand (logo). Amber = the one primary action. Plum = links, selection. */
+  --orange:   #f49a0e;
   --orange2:  #f7b856;
-  --purple:   #8b2276;   /* logo plum (exact) */
+  --orange-ink: #9a5800; /* amber as text on light, 4.9:1 */
+  --purple:   #8b2276;
   --purple2:  #a24e91;
-  --purple3:  #681a59;   /* deep plum for text accents on light */
-  --text:     #241626;   /* near-black plum */
-  --muted:    #80708a;   /* muted plum-grey */
-  --danger:   #e23d3d;
-  --success:  #1da153;
-  --radius:   22px;
+  --purple3:  #681a59;
+  --lilac:    #f4edf2;   /* selected state only */
+
+  /* Text roles */
+  --text:     #2a1530;   /* primary */
+  --text2:    #5a4c58;   /* secondary */
+  --muted:    #786a7d;   /* meta, captions (4.7:1 on --bg) */
+  --plum:     #2a1530;   /* headings + dark surfaces */
+  --deep:     #4a1740;   /* dark plum surface (event cards without a photo) */
+  --cream:    #f8f5f0;
+
+  --danger:   #c93434;
+  --success:  #18864a;
+
+  --radius:   16px;      /* cards */
+  --radius-sm: 10px;     /* controls, buttons */
+  --pill:     999px;     /* chips and tags only */
   --font-display: 'Baloo 2', 'Trebuchet MS', sans-serif;
   --font-body:    'Outfit', system-ui, sans-serif;
 
-  /* Design tokens (2026 refresh) */
-  --plum:     #2e1236;   /* deepest plum: dark sections, floating chips */
-  --deep:     #571449;   /* rich plum for gradients */
-  --cream:    #fbf5ee;
-  --lilac:    #f3e7f0;   /* soft plum tint: selected pills, icon wells */
-  --line:     #efe3eb;
-  --pill:     999px;
-  --shadow-sm: 0 2px 10px rgba(46,18,54,.06);
-  --shadow-md: 0 14px 36px rgba(46,18,54,.10);
-  --shadow-lg: 0 24px 60px rgba(46,18,54,.18);
-  --ease-out:  cubic-bezier(.2,.7,.2,1);
+  --shadow-sm: 0 1px 2px rgba(42,21,48,.06);
+  --shadow-md: 0 8px 24px rgba(42,21,48,.08);
+  --shadow-lg: 0 16px 48px rgba(42,21,48,.14);
+  --ease-out:  cubic-bezier(.22,1,.36,1);
 }
 
 html { scroll-behavior: smooth; }
@@ -46,23 +56,26 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* `absolute` instead of `fixed`: a full-viewport fixed layer forces the
-   browser to recomposite this filtered SVG on every scroll frame, which is
-   the main source of the scroll flicker/slowness — absolute lets it scroll
-   with the page like normal content instead of being repainted against it. */
-body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-  opacity: 0.12;
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #d6cec5; border-radius: 4px; }
+
+/* Signature: a ticket stub. Two notches cut at --notch-y on the left and
+   right edges, like a torn ticket. Used on event dates and on tickets. */
+.stub {
+  --notch: 6px;
+  --notch-y: 50%;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-y), #0000 98%, #000) right / 51% 100% no-repeat;
+          mask:
+    radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-y), #0000 98%, #000) right / 51% 100% no-repeat;
 }
 
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
 :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 button, input, select, textarea { font-family: var(--font-body); }
 

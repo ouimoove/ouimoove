@@ -74,7 +74,7 @@ export function QRScanner({ onScan, onClose }) {
         zIndex: 2,
       }}>
         <div>
-          <div style={{ fontWeight: 800, fontSize: '1rem', color: '#fff' }}>
+          <div style={{ fontWeight: 600, fontSize: '1rem', color: '#fff' }}>
             <span style={{ color: '#fff' }}>Oui</span><span style={{ color: '#f49a0e' }}>Moove</span>
             <span style={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400, fontSize: '0.8rem', marginLeft: 10 }}>Scan billet</span>
           </div>

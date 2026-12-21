@@ -66,10 +66,9 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
           onClick={() => setShowCamera(true)}
           style={{
             flex: 1, padding: '13px', borderRadius: 12, border: 'none',
-            background: 'linear-gradient(135deg, var(--purple), var(--purple2))',
-            color: '#fff', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer',
+            background: 'var(--plum)',
+            color: '#fff', fontWeight: 600, fontSize: '0.95rem', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            boxShadow: '0 4px 16px rgba(139,34,118,.3)',
           }}
         >
           <Icon name="camera" /> Scanner un billet
@@ -90,7 +89,7 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
           <button
             onClick={handleManualScan}
             disabled={scanning || !scanRef.trim()}
-            style={{ padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem', opacity: scanning || !scanRef.trim() ? 0.5 : 1 }}
+            style={{ padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem', opacity: scanning || !scanRef.trim() ? 0.5 : 1 }}
           >
             {scanning ? '…' : 'Chercher'}
           </button>
@@ -105,10 +104,10 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
         <div style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>
             <span><b style={{ color: 'var(--success)' }}>{validatedCount}</b> / {totalTickets} billets validés</span>
-            <span style={{ color: 'var(--text)', fontWeight: 700 }}>{pct}%</span>
+            <span style={{ color: 'var(--text)', fontWeight: 600 }}>{pct}%</span>
           </div>
           <div style={{ height: 8, background: 'var(--bg3)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg, var(--purple), var(--success))', borderRadius: 4, transition: 'width .4s' }} />
+            <div style={{ height: '100%', width: `${pct}%`, background: 'var(--success)', borderRadius: 4, transition: 'width .4s' }} />
           </div>
         </div>
       )}
@@ -145,7 +144,7 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
                 padding: '10px 0', borderBottom: '1px solid var(--border)',
                 opacity: isRefunded ? 0.55 : 1,
               }}>
-                <div style={{ width: 38, height: 38, borderRadius: '50%', flexShrink: 0, background: isRefunded ? 'var(--bg3)' : fullyIn ? 'rgba(34,197,94,.2)' : 'linear-gradient(135deg, var(--purple), var(--orange))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.9rem', border: fullyIn ? '2px solid var(--success)' : 'none' }}>
+                <div style={{ width: 38, height: 38, borderRadius: '50%', flexShrink: 0, background: isRefunded ? 'var(--bg3)' : fullyIn ? 'rgba(34,197,94,.2)' : 'linear-gradient(135deg, var(--purple), var(--orange))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.9rem', border: fullyIn ? '2px solid var(--success)' : 'none' }}>
                   {fullyIn ? '✓' : (p.userName || '?')[0].toUpperCase()}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -170,7 +169,7 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
                       {partialIn ? `+Valider` : 'Valider'}
                     </button>
                   )}
-                  {fullyIn && <span style={{ fontSize: '0.75rem', color: 'var(--success)', padding: '5px 6px', fontWeight: 700 }}>✓ Complet</span>}
+                  {fullyIn && <span style={{ fontSize: '0.75rem', color: 'var(--success)', padding: '5px 6px', fontWeight: 600 }}>✓ Complet</span>}
                   {!isRefunded && (
                     <button
                       title="Demander un remboursement"

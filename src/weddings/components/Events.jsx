@@ -261,7 +261,7 @@ export function ManageSteps({ onClose, onAdd }) {
         </div>
         {customs.length > 0 && (
           <div className={s.list}>
-            {customs.map((e) => <div key={e.id} className={s.listItem}><Icon name="sparkles" /> <span className={s.grow}>{e.title}</span></div>)}
+            {customs.map((e) => <div key={e.id} className={s.listItem}><Icon name="calendar" /> <span className={s.grow}>{e.title}</span></div>)}
           </div>
         )}
         <Btn variant="subtle" onClick={onAdd}>+ {tx('Ajouter un moment (henné, fiançailles…)', 'Add an event (henna, engagement…)')}</Btn>

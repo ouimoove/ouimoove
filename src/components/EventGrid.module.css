@@ -1,40 +1,37 @@
-.section { max-width: 1160px; margin: 0 auto; padding: 56px 2rem 5rem; position: relative; z-index: 1; scroll-margin-top: 90px; }
-.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
-.eyebrow { font-weight: 700; font-size: .8rem; letter-spacing: 2px; color: var(--orange); }
-.title { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.7rem, 3.6vw, 2.6rem); color: var(--plum); margin-top: 2px; line-height: 1.1; }
-.count {
-  flex: none; background: var(--lilac); color: var(--purple); font-weight: 700; font-size: .85rem;
-  padding: 7px 16px; border-radius: var(--pill);
-}
+.section { max-width: 1160px; margin: 0 auto; padding: 64px 32px 80px; position: relative; z-index: 1; scroll-margin-top: 88px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.eyebrow { font-weight: 500; font-size: .9375rem; color: var(--purple); }
+.title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 3.6vw, 2.25rem); color: var(--plum); margin-top: 4px; line-height: 1.1; letter-spacing: -0.01em; }
+.count { flex: none; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 26px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
 
-.state, .empty { text-align: center; padding: 70px 2rem; color: var(--muted); position: relative; z-index: 1; scroll-margin-top: 90px; }
-.empty { background: #fff; border: 2px dashed #e4d3df; border-radius: 28px; padding: 56px 2rem; }
-.empty small { display: block; margin-top: 6px; }
+.state, .empty { text-align: center; padding: 64px 32px; color: var(--muted); position: relative; z-index: 1; scroll-margin-top: 88px; }
+.empty { background: #fff; border: 1.5px dashed #ddd4ca; border-radius: var(--radius); padding: 56px 32px; }
+.empty small { display: block; margin-top: 4px; }
 .stateIcon {
-  width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--lilac); color: var(--purple); font-size: 1.9rem;
+  width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg3); color: var(--muted); font-size: 1.5rem;
 }
 .spinner {
-  width: 38px; height: 38px; margin: 0 auto 14px; border-radius: 50%;
-  border: 4px solid var(--lilac); border-top-color: var(--purple); animation: spin .9s linear infinite;
+  width: 32px; height: 32px; margin: 0 auto 16px; border-radius: 50%;
+  border: 3px solid var(--bg3); border-top-color: var(--purple); animation: spin .9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 .retry {
   margin-top: 16px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-  background: var(--purple); color: #fff; border: 0; border-radius: var(--pill); padding: 11px 24px; font-weight: 700; font-size: .92rem;
-  transition: background .2s, transform .2s var(--ease-out);
+  background: var(--plum); color: #fff; border: 0; border-radius: var(--radius-sm); height: 40px; padding: 0 16px; font-weight: 500; font-size: .9375rem;
+  transition: background-color .16s var(--ease-out);
 }
-.retry:hover { background: var(--deep); transform: translateY(-2px); }
+.retry:hover { background: #3d2245; }
 
 @media (max-width: 900px) {
-  .section { padding: 44px 1.25rem 4rem; }
-  .grid { grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .section { padding: 48px 20px 64px; }
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
 }
 @media (max-width: 600px) {
-  .section { padding: 36px 1rem 4rem; }
-  .grid { grid-template-columns: 1fr; gap: 18px; }
-  .head { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .section { padding: 40px 16px 64px; }
+  .grid { grid-template-columns: 1fr; gap: 16px; }
+  .head { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

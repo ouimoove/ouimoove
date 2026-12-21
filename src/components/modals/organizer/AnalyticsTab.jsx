@@ -17,7 +17,7 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
   }
 
   const barStyle = (pct, color) => ({
-    height: 8, borderRadius: 99, background: `linear-gradient(90deg, ${color}, ${color}88)`,
+    height: 8, borderRadius: 99, background: color,
     width: `${Math.max(2, pct)}%`, transition: 'width .5s ease',
   })
 
@@ -28,13 +28,13 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
   return (
     <div>
       {/* Revenue chart */}
-      <p style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>Revenus par événement (FCFA)</p>
+      <p style={{ fontSize: '0.9375rem', color: 'var(--text)', fontWeight: 500, marginBottom: 12 }}>Revenus par événement (FCFA)</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
         {[...breakdown].sort((a, b) => (b.revenue_cfa || 0) - (a.revenue_cfa || 0)).map(e => (
           <div key={e.event_id}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
               <span style={{ fontSize: '0.82rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '70%' }}>{e.title}</span>
-              <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 700, flexShrink: 0 }}>{(e.revenue_cfa || 0).toLocaleString('fr-FR')} FCFA</span>
+              <span style={{ fontSize: '0.82rem', color: 'var(--success)', fontWeight: 600, flexShrink: 0 }}>{(e.revenue_cfa || 0).toLocaleString('fr-FR')} FCFA</span>
             </div>
             <div style={{ background: 'var(--bg3)', borderRadius: 99, height: 8, overflow: 'hidden' }}>
               <div style={barStyle(((e.revenue_cfa || 0) / maxRevenue) * 100, 'var(--success)')} />
@@ -44,7 +44,7 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
       </div>
 
       {/* Tickets sold chart */}
-      <p style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>Billets vendus vs capacité</p>
+      <p style={{ fontSize: '0.9375rem', color: 'var(--text)', fontWeight: 500, marginBottom: 12 }}>Billets vendus vs capacité</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28 }}>
         {breakdown.map(e => {
           const cap = capacity(e.event_id)
@@ -77,13 +77,13 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
         const maxCat = Math.max(...cats.map(c => c[1]), 1)
         return (
           <>
-            <p style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 }}>Revenus par catégorie</p>
+            <p style={{ fontSize: '0.9375rem', color: 'var(--text)', fontWeight: 500, marginBottom: 12 }}>Revenus par catégorie</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {cats.map(([cat, rev]) => (
                 <div key={cat}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{cat}</span>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--orange)', fontWeight: 700 }}>{rev.toLocaleString('fr-FR')} FCFA</span>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--orange)', fontWeight: 600 }}>{rev.toLocaleString('fr-FR')} FCFA</span>
                   </div>
                   <div style={{ background: 'var(--bg3)', borderRadius: 99, height: 8, overflow: 'hidden' }}>
                     <div style={barStyle((rev / maxCat) * 100, 'var(--orange)')} />

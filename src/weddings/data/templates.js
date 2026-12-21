@@ -361,7 +361,7 @@ export const VENDOR_CATEGORIES = [
   { id: 'rentals', icon: '🪑', fr: 'Location (bâches, chaises, sono)', en: 'Rentals (tents, chairs, sound)' },
   { id: 'dowry', icon: '🎁', fr: 'Articles de dot', en: 'Dowry items' },
   { id: 'honeymoon', icon: '✈️', fr: 'Voyages & lune de miel', en: 'Travel & honeymoon' },
-  { id: 'other', icon: '✨', fr: 'Autres', en: 'Other' },
+  { id: 'other', icon: '🏪', fr: 'Autres', en: 'Other' },
 ]
 export const VENDOR_CAT_BY_ID = Object.fromEntries(VENDOR_CATEGORIES.map((c) => [c.id, c]))
 

@@ -22,9 +22,9 @@ export function ErrorBanner({ msg, onRetry }) {
 
 // ── Shared form styles (EventForm, InvitationsTab, AttendeesTab) ──
 export const inputStyle = {
-  width: '100%', background: '#fff', border: '2px solid #e4d3df',
-  borderRadius: 16, padding: '10px 14px', color: 'var(--text)',
-  fontSize: '0.92rem', outline: 'none', boxSizing: 'border-box',
+  width: '100%', background: '#fff', border: '1px solid var(--line)',
+  borderRadius: 10, padding: '10px 12px', color: 'var(--text)',
+  fontSize: '0.9375rem', outline: 'none', boxSizing: 'border-box',
 }
-export const labelStyle = { display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--plum)', marginBottom: 6 }
+export const labelStyle = { display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--text)', marginBottom: 6 }
 export const groupStyle = { marginBottom: 16 }

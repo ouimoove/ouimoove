@@ -87,7 +87,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
                     if (result?.ok) { setCityReqSent(true); toast?.('Demande envoyée ! Les admins l\'examineront.', 'success') }
                     else toast?.(result?.error || 'Erreur lors de la demande', 'error')
                   }}
-                  style={{ flexShrink: 0, padding: '0 14px', borderRadius: 10, border: 'none', background: cityReqSent ? 'rgba(34,197,94,.2)' : 'linear-gradient(135deg,var(--purple),var(--purple2))', color: cityReqSent ? 'var(--success)' : '#fff', fontSize: '0.82rem', fontWeight: 600, cursor: (!customCity.trim() || cityReqSent) ? 'not-allowed' : 'pointer', opacity: (!customCity.trim() || cityReqSent) ? 0.6 : 1 }}
+                  style={{ flexShrink: 0, padding: '0 14px', borderRadius: 10, border: 'none', background: cityReqSent ? '#e9f4ed' : 'var(--plum)', color: cityReqSent ? 'var(--success)' : '#fff', fontSize: '0.82rem', fontWeight: 600, cursor: (!customCity.trim() || cityReqSent) ? 'not-allowed' : 'pointer', opacity: (!customCity.trim() || cityReqSent) ? 0.6 : 1 }}
                 >
                   {cityReqSent ? '✓ Demandé' : 'Demander'}
                 </button>
@@ -149,7 +149,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
       {/* Private toggle */}
       <div
         onClick={() => setIsPrivate(v => !v)}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: isPrivate ? 'rgba(139,34,118,.12)' : 'var(--bg3)', border: `1px solid ${isPrivate ? 'var(--purple)' : 'var(--border)'}`, borderRadius: 10, padding: '12px 14px', marginBottom: 14, cursor: 'pointer', transition: 'all .2s', userSelect: 'none' }}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: isPrivate ? 'rgba(139,34,118,.12)' : 'var(--bg3)', border: `1px solid ${isPrivate ? 'var(--purple)' : 'var(--border)'}`, borderRadius: 10, padding: '12px 14px', marginBottom: 14, cursor: 'pointer', transition: 'background-color .16s, border-color .16s, color .16s', userSelect: 'none' }}
       >
         <div>
           <div style={{ fontWeight: 600, fontSize: '0.88rem', color: isPrivate ? 'var(--purple3)' : 'var(--text)' }}><Icon name="lock" /> Événement privé</div>
@@ -200,7 +200,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
         )}
         <button
           onClick={submit} disabled={loading}
-          style={{ flex: 2, background: 'linear-gradient(135deg, var(--orange), var(--orange2))', color: '#fff', border: 'none', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
+          style={{ flex: 2, background: 'var(--orange)', color: 'var(--plum)', border: 'none', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
         >
           {loading ? 'En cours…' : submitLabel}
         </button>

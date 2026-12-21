@@ -1,6 +1,7 @@
 import { formatDate } from '../../../utils/helpers.js'
 import { Spinner, ErrorBanner } from './shared.jsx'
-import { Icon, categoryIcon } from '../../Icon.jsx'
+import { Icon } from '../../Icon.jsx'
+import { DateStub } from '../../DateStub.jsx'
 import styles from '../OrganizerModal.module.css'
 
 export function MyEventsTab({ myEvents, onDelete, onEdit, loading, errors }) {
@@ -24,7 +25,7 @@ export function MyEventsTab({ myEvents, onDelete, onEdit, loading, errors }) {
         const pct = total ? Math.min(100, Math.round((sold / total) * 100)) : 0
         return (
           <div key={e.id} className={[styles.eventRow, isPast ? styles.eventPast : ''].join(' ')} style={{ '--i': i }}>
-            <div className={styles.eventTile}><Icon name={categoryIcon(e.category)} /></div>
+            <DateStub date={e.date} size="sm" className={styles.eventTile} />
             <div className={styles.eventInfo}>
               <div className={styles.eventTop}>
                 <span className={styles.eventTitle}>{e.title}</span>

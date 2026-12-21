@@ -30,7 +30,7 @@ export function DeleteAccountModal({ open, onClose, onConfirm, toast }) {
           background: 'rgba(239,68,68,.08)', border: '1px solid rgba(239,68,68,.3)',
           borderRadius: 12, padding: '14px 16px', marginBottom: 16, fontSize: '0.88rem', color: 'var(--text)', lineHeight: 1.6,
         }}>
-          <p style={{ marginBottom: 8, fontWeight: 700 }}>Ceci va définitivement :</p>
+          <p style={{ marginBottom: 8, fontWeight: 600 }}>Ceci va définitivement :</p>
           <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--muted)' }}>
             <li>Supprimer votre profil, vos favoris et vos publications du Feed</li>
             <li>Annuler vos annonces de revente actives</li>
@@ -64,7 +64,7 @@ export function DeleteAccountModal({ open, onClose, onConfirm, toast }) {
           }}>Annuler</button>
           <button onClick={submit} disabled={!canConfirm || loading} style={{
             flex: 2, background: 'var(--danger)', color: '#fff', border: 'none', borderRadius: 10,
-            padding: '11px 0', fontSize: '0.9rem', fontWeight: 700,
+            padding: '11px 0', fontSize: '0.9rem', fontWeight: 600,
             cursor: canConfirm && !loading ? 'pointer' : 'not-allowed', opacity: canConfirm ? 1 : 0.5,
           }}>{loading ? 'Suppression…' : 'Supprimer définitivement'}</button>
         </div>

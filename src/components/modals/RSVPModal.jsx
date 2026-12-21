@@ -4,13 +4,13 @@ import { formatDate } from '../../utils/helpers.js'
 import { Icon } from '../Icon.jsx'
 
 const primaryBtn = {
-  background: 'linear-gradient(135deg, var(--orange1), var(--orange2))',
-  color: '#fff', border: 'none', borderRadius: 12, padding: '14px 20px',
-  fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', width: '100%',
+  background: 'var(--orange)',
+  color: 'var(--plum)', border: 'none', borderRadius: 12, padding: '14px 20px',
+  fontWeight: 600, fontSize: '0.95rem', cursor: 'pointer', width: '100%',
 }
 const declineBtn = {
   background: 'transparent', border: '1px solid var(--danger)', color: 'var(--danger)',
-  borderRadius: 12, padding: '14px 20px', fontWeight: 700, fontSize: '0.95rem',
+  borderRadius: 12, padding: '14px 20px', fontWeight: 600, fontSize: '0.95rem',
   cursor: 'pointer', width: '100%',
 }
 
@@ -36,7 +36,7 @@ export function RSVPModal({ open, onClose, invite, onRespond }) {
           background: 'var(--surface2)', border: '1px solid var(--border)',
           borderRadius: 12, padding: '16px 20px', marginBottom: 20,
         }}>
-          <div style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 4 }}>{invite.event_title}</div>
+          <div style={{ fontWeight: 600, fontSize: '1.05rem', marginBottom: 4 }}>{invite.event_title}</div>
           <div style={{ color: 'var(--purple3)', fontSize: '0.88rem' }}>
             <Icon name="calendar" /> {invite.event_date ? formatDate(invite.event_date) : ''} &nbsp;·&nbsp; <Icon name="pin" /> {invite.event_city}
           </div>

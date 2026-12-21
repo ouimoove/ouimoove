@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { CATEGORIES, CITIES } from '../data/events.js'
 import { Icon, categoryIcon } from './Icon.jsx'
-import { clickable, formatDate, minPrice, fmtPrice } from '../utils/helpers.js'
+import { clickable, minPrice, fmtPrice } from '../utils/helpers.js'
+import { DateStub } from './DateStub.jsx'
 import styles from './Hero.module.css'
 
 const PRICE_STEP = 500
@@ -47,33 +48,27 @@ export function Hero({
       <div className={styles.top}>
         {/* ── Left: message + calls to action ── */}
         <div className={styles.copy}>
-          <span className={[styles.badge, styles.rise].join(' ')} style={{ '--i': 0 }}>
-            BILLETTERIE
-          </span>
+          <span className={[styles.label, styles.rise].join(' ')} style={{ '--i': 0 }}>Billetterie</span>
 
-          {/* Entrance: headline words rise in one after another (--i = order). */}
-          <h1 className={styles.heading}>
-            <span className={styles.word} style={{ '--i': 1 }}>Découvrez</span>{' '}
-            <span className={styles.word} style={{ '--i': 2 }}>les</span>{' '}
-            <em className={styles.word} style={{ '--i': 3 }}>meilleurs</em><br />
-            <span className={styles.word} style={{ '--i': 4 }}>événements</span>
+          <h1 className={[styles.heading, styles.rise].join(' ')} style={{ '--i': 1 }}>
+            Vos <em>billets</em> pour les concerts, festivals et matchs
           </h1>
 
-          <p className={[styles.sub, styles.rise].join(' ')} style={{ '--i': 6 }}>
-            Concerts, festivals, conférences et plus encore — réservez vos billets en quelques secondes,
-            payez par Tmoney, Flooz ou carte, et entrez avec votre QR code.
+          <p className={[styles.sub, styles.rise].join(' ')} style={{ '--i': 2 }}>
+            Réservez en quelques secondes, payez par Tmoney, Flooz ou carte,
+            et entrez avec le QR code sur votre téléphone.
           </p>
 
-          <div className={[styles.actions, styles.rise].join(' ')} style={{ '--i': 7 }}>
-            <button type="button" className={[styles.btnPrimary, styles.pulse].join(' ')} onClick={scrollToEvents}>
-              Voir les événements <Icon name="arrow" />
+          <div className={[styles.actions, styles.rise].join(' ')} style={{ '--i': 3 }}>
+            <button type="button" className={styles.btnPrimary} onClick={scrollToEvents}>
+              Voir les événements <Icon name="arrow" size={18} />
             </button>
             <button type="button" className={styles.btnGhost} onClick={onCreateEvent}>
-              <Icon name="mic" /> Publier un événement
+              Publier un événement
             </button>
           </div>
 
-          <div className={[styles.stats, styles.rise].join(' ')} style={{ '--i': 8 }}>
+          <div className={[styles.stats, styles.rise].join(' ')} style={{ '--i': 4 }}>
             {upcoming.length > 0 ? (
               <>
                 <span><b>{upcoming.length}</b> événement{upcoming.length > 1 ? 's' : ''} à venir</span>
@@ -84,46 +79,44 @@ export function Hero({
           </div>
         </div>
 
-        {/* ── Right: arch visual with floating chips ── */}
-        <div className={[styles.visual, styles.rise].join(' ')} style={{ '--i': 5 }}>
+        {/* ── Right: the arch shows the next real event ── */}
+        <div className={[styles.visual, styles.rise].join(' ')} style={{ '--i': 2 }}>
           {next ? (
             <button type="button" className={styles.arch} onClick={() => onOpenEvent?.(next.id)} aria-label={`Voir ${next.title}`}>
               {archInner}
               <span className={styles.archCaption}>
-                <small>À venir</small>
-                <strong>{next.title}</strong>
+                <DateStub date={next.date} />
+                <span className={styles.archText}>
+                  <small>Prochain événement</small>
+                  <strong>{next.title}</strong>
+                  <span className={styles.archMeta}>
+                    {[next.city, minPrice(next) > 0 ? `dès ${fmtPrice(minPrice(next))}` : 'Gratuit'].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
               </span>
             </button>
           ) : (
-            <div className={styles.arch}>{archInner}</div>
-          )}
-
-          {next ? (
-            <>
-              <span className={[styles.chip, styles.chipA].join(' ')}><Icon name="calendar" /> {formatDate(next.date)}</span>
-              <span className={[styles.chip, styles.chipB].join(' ')}><Icon name="pin" /> {next.city}</span>
-              <span className={[styles.chip, styles.chipC, styles.dark].join(' ')}>
-                <Icon name="ticket" /> {minPrice(next) > 0 ? `Dès ${fmtPrice(minPrice(next))}` : 'Gratuit'}
+            <div className={styles.arch}>
+              {archInner}
+              <span className={styles.archCaption}>
+                <span className={styles.archText}>
+                  <strong>Billets par QR code</strong>
+                  <span className={styles.archMeta}>Tmoney · Flooz · Carte</span>
+                </span>
               </span>
-            </>
-          ) : (
-            <>
-              <span className={[styles.chip, styles.chipA].join(' ')}><Icon name="ticket" /> Billets par QR code</span>
-              <span className={[styles.chip, styles.chipB].join(' ')}><Icon name="phone" /> Tmoney · Flooz</span>
-              <span className={[styles.chip, styles.chipC, styles.dark].join(' ')}><Icon name="shield" /> Paiement sécurisé</span>
-            </>
+            </div>
           )}
         </div>
       </div>
 
       {/* ── Finder: search, categories, price slider, sort ── */}
-      <div className={[styles.finder, styles.rise].join(' ')} style={{ '--i': 9 }}>
+      <div className={[styles.finder, styles.rise].join(' ')} style={{ '--i': 5 }}>
         <div className={styles.searchBar}>
           <span className={styles.searchIcon}><Icon name="search" /></span>
           <input
             className={styles.searchInput}
             type="text"
-            placeholder="Rechercher un événement..."
+            placeholder="Rechercher un événement"
             aria-label="Rechercher un événement"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -143,7 +136,7 @@ export function Hero({
           <button
             className={[styles.pill, filterCategory === '' ? styles.active : ''].join(' ')}
             onClick={() => setFilterCategory('')}
-          ><Icon name="sparkles" /> Tous</button>
+          >Tous</button>
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -197,7 +190,7 @@ export function Hero({
       </div>
 
       {/* ── Two quiet entry points: organizers and weddings ── */}
-      <div className={[styles.tiles, styles.rise].join(' ')} style={{ '--i': 10 }}>
+      <div className={[styles.tiles, styles.rise].join(' ')} style={{ '--i': 5 }}>
         <div className={styles.tile} {...clickable(onCreateEvent)}>
           <span className={styles.tileIcon}><Icon name="mic" /></span>
           <span className={styles.tileText}>

@@ -144,7 +144,7 @@ function VendorCard({ v, onQuote, onBook }) {
   const wa = v.whatsapp || v.phone
   return (
     <article className={s.vendorCard}>
-      <div className={s.vendorPhoto}>{v.photo_url ? <img src={v.photo_url} alt="" loading="lazy" /> : <span aria-hidden="true"><Icon glyph={c?.icon || '✨'} /></span>}</div>
+      <div className={s.vendorPhoto}>{v.photo_url ? <img src={v.photo_url} alt="" loading="lazy" /> : <span aria-hidden="true"><Icon glyph={c?.icon || '🏪'} /></span>}</div>
       <div className={s.vendorBody}>
         <div className={s.spread}>
           <span className={s.vendorName}>{v.name}</span>

@@ -80,7 +80,7 @@ export function InvitationsTab({ myEvents, onInvite, onLoadInvitations, toast })
             <button
               onClick={invite}
               disabled={loading || !email.trim()}
-              style={{ flexShrink: 0, background: 'linear-gradient(135deg, var(--purple), var(--purple2))', color: '#fff', border: 'none', borderRadius: 10, padding: '0 18px', cursor: loading ? 'not-allowed' : 'pointer', fontSize: '0.85rem', fontWeight: 600, opacity: loading ? 0.7 : 1 }}
+              style={{ flexShrink: 0, background: 'var(--plum)', color: '#fff', border: 'none', borderRadius: 10, padding: '0 18px', cursor: loading ? 'not-allowed' : 'pointer', fontSize: '0.85rem', fontWeight: 600, opacity: loading ? 0.7 : 1 }}
             >
               {loading ? '…' : 'Inviter'}
             </button>
@@ -88,7 +88,7 @@ export function InvitationsTab({ myEvents, onInvite, onLoadInvitations, toast })
 
           {invitations.length > 0 && (
             <>
-              <p style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
+              <p style={{ fontSize: '0.9375rem', color: 'var(--text)', fontWeight: 500, marginBottom: 8 }}>
                 {invitations.length} invitation{invitations.length !== 1 ? 's' : ''}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -102,7 +102,7 @@ export function InvitationsTab({ myEvents, onInvite, onLoadInvitations, toast })
                     </div>
                     <button
                       onClick={() => copyLink(inv.token)}
-                      style={{ flexShrink: 0, background: 'transparent', border: '1px solid var(--border)', color: copied === inv.token ? 'var(--success)' : 'var(--muted)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: '0.75rem', transition: 'all .2s' }}
+                      style={{ flexShrink: 0, background: 'transparent', border: '1px solid var(--border)', color: copied === inv.token ? 'var(--success)' : 'var(--muted)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer', fontSize: '0.75rem', transition: 'background-color .16s, border-color .16s, color .16s' }}
                     >
                       {copied === inv.token ? '✓ Copié' : 'Lien'}
                     </button>

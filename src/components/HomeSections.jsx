@@ -30,7 +30,7 @@ export function HowItWorks() {
       <ol className={styles.steps}>
         {HOW.map((s, i) => (
           <li key={s.title}>
-            <Reveal delay={i * 90} className={styles.step}>
+            <Reveal delay={i * 50} className={styles.step}>
               <span className={styles.num}>{i + 1}</span>
               <span className={styles.stepIcon}><Icon name={s.icon} /></span>
               <h3>{s.title}</h3>
@@ -57,7 +57,7 @@ export function FaqSection({ onContact }) {
             <div className={[styles.item, open === i ? styles.itemOpen : ''].join(' ')}>
               <button className={styles.q} aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
                 <span>{f.q}</span>
-                <span className={styles.plus}><Icon name="plus" /></span>
+                <span className={styles.plus}><Icon name="plus" size={20} /></span>
               </button>
               <div className={styles.a}><p>{f.a}</p></div>
             </div>

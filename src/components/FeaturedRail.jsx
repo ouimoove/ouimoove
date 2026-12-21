@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatDate, minPrice, fmtPrice, dateParts } from '../utils/helpers.js'
+import { formatDate, minPrice, fmtPrice } from '../utils/helpers.js'
+import { DateStub } from './DateStub.jsx'
 import { Icon, categoryIcon } from './Icon.jsx'
 import styles from './FeaturedRail.module.css'
 
@@ -30,7 +31,7 @@ export function FeaturedRail({ events, onOpen }) {
     <section className={styles.rail} aria-label="À l'affiche">
       <div className={styles.head}>
         <div>
-          <span className={styles.eyebrow}>À L'AFFICHE</span>
+          <span className={styles.eyebrow}>À l'affiche</span>
           <h2 className={styles.title}>Les prochains rendez-vous</h2>
         </div>
         <div className={styles.arrows}>
@@ -45,7 +46,6 @@ export function FeaturedRail({ events, onOpen }) {
 
       <div className={styles.track} ref={track} onScroll={measure}>
         {events.map((e) => {
-          const { day, mon } = dateParts(e.date)
           const mp = minPrice(e)
           return (
             <button key={e.id} type="button" className={styles.slide} onClick={() => onOpen(e.id)}>
@@ -53,12 +53,12 @@ export function FeaturedRail({ events, onOpen }) {
                 {e.imageUrl
                   ? <img src={e.imageUrl} alt="" loading="lazy" />
                   : <span className={styles.artIcon}><Icon name={categoryIcon(e.category)} strokeWidth={1.4} /></span>}
-                <span className={styles.date}><b>{day}</b><small>{mon}</small></span>
+                <DateStub date={e.date} size="sm" className={styles.date} />
                 <span className={styles.cat}>{e.category}</span>
               </span>
               <span className={styles.info}>
                 <strong>{e.title}</strong>
-                <span className={styles.line}><Icon name="pin" /> {e.city} · {formatDate(e.date)}</span>
+                <span className={styles.line}><Icon name="pin" size={14} /> {e.city} · {formatDate(e.date)}</span>
                 <span className={styles.price}>{mp > 0 ? `Dès ${fmtPrice(mp)}` : 'Gratuit'}</span>
               </span>
             </button>

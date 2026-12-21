@@ -63,7 +63,7 @@ export function EventGrid({
       <section className={styles.section} id="evenements">
         <div className={styles.head}>
           <div>
-            <span className={styles.eyebrow}>ÉVÉNEMENTS</span>
+            <span className={styles.eyebrow}>Événements</span>
             <h2 className={styles.title}>{filtersActive ? 'Résultats' : 'Tous les événements'}</h2>
           </div>
           <span className={styles.count}>

@@ -43,7 +43,7 @@ function TicketCard({ purchase, myListings, toast, onListForResale, onCancelList
     if (!result || result.error) {
       toast(result?.error || 'Impossible de mettre en vente.', 'error')
     } else {
-      toast('Billet mis en vente !', 'success')
+      toast('Billet mis en vente', 'success')
       setShowResale(false)
       setAskPrice('')
     }
@@ -84,8 +84,6 @@ function TicketCard({ purchase, myListings, toast, onListForResale, onCancelList
       {/* ── Tear line ── */}
       <div className={styles.tearLine}>
         <div className={styles.notchLeft} />
-        <div className={styles.dashes} />
-        <span className={styles.scissors}><Icon name="scissors" /></span>
         <div className={styles.dashes} />
         <div className={styles.notchRight} />
       </div>
@@ -165,13 +163,13 @@ function TicketCard({ purchase, myListings, toast, onListForResale, onCancelList
 export function MyTicketsModal({ open, purchases, myListings, onClose, toast, onListForResale, onCancelListing }) {
   return (
     <Modal open={open} onClose={onClose} size="lg">
-      <ModalHeader title="Mes Billets" />
+      <ModalHeader title="Mes billets" />
       <ModalBody>
         {purchases.length === 0 ? (
           <div className={styles.empty}>
             <div className={styles.emptyIcon}><Icon name="ticket" /></div>
             <p>Aucun billet pour le moment</p>
-            <p className={styles.emptySub}>Parcourez les événements et réservez !</p>
+            <p className={styles.emptySub}>Vos billets apparaîtront ici après votre premier achat</p>
           </div>
         ) : (
           purchases.map(p => (
