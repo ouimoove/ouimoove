@@ -176,17 +176,14 @@ export function useOrders({ user, events, loadEvents, loadMyEvents, setLoad, set
 
     if (!relevantItems.length) return false
 
+    // One conditional UPDATE in the database: two staff tapping the same
+    // order at once can't both count it, and a refunded order is refused.
     const shouldCheckIn = !relevantItems.every((i) => i.checkedIn)
-    const ids = relevantItems.map((i) => i.id)
+    const { data, error } = await supabase.rpc('checkin_order', {
+      p_order: purchaseId, p_event: eventId, p_in: shouldCheckIn,
+    })
 
-    const { error } = await supabase.from('order_items').update({
-      checked_in:       shouldCheckIn,
-      checked_in_count: shouldCheckIn ? relevantItems.map(i => i.qty) : 0,
-      checked_in_at:    shouldCheckIn ? new Date().toISOString() : null,
-      checked_in_by:    user?.id,
-    }).in('id', ids)
-
-    if (error) { console.error('checkin:', error); return false }
+    if (error || !data?.ok) { console.error('checkin:', error || data); return false }
 
     await loadOrganizerOrders(user?.id)
     await loadMyOrders(user?.id, undefined, user?.name)
@@ -200,20 +197,22 @@ export function useOrders({ user, events, loadEvents, loadMyEvents, setLoad, set
     const item = order.items.find(i => i.id === orderItemId)
     if (!item) return { error: 'Billet introuvable.' }
 
-    const newCount = Math.min((item.checkedInCount || 0) + count, item.qty)
-    const fullyIn  = newCount >= item.qty
-
-    const { error } = await supabase.from('order_items').update({
-      checked_in_count: newCount,
-      checked_in:       fullyIn,
-      checked_in_at:    new Date().toISOString(),
-      checked_in_by:    user?.id,
-    }).eq('id', orderItemId)
+    // The database adds `count` to the CURRENT number (not this screen's copy)
+    // and refuses to go past the quantity bought.
+    const { data, error } = await supabase.rpc('checkin_item', { p_item: orderItemId, p_count: count })
 
     if (error) return { error: error.message }
+    if (!data?.ok) {
+      await loadOrganizerOrders(user?.id)
+      if (data?.error === 'too_many') {
+        const left = Math.max(0, (data.total ?? item.qty) - (data.newCount ?? 0))
+        return { error: left > 0 ? `Il ne reste que ${left} entrée(s) sur ce billet.` : 'Tous ces billets ont déjà été validés.' }
+      }
+      return { error: data?.error === 'not_paid' ? 'Commande non payée ou remboursée.' : 'Validation impossible.' }
+    }
     await loadOrganizerOrders(user?.id)
     await loadMyOrders(user?.id, undefined, user?.name)
-    return { ok: true, validated: count, total: item.qty, newCount }
+    return { ok: true, validated: count, total: data.total, newCount: data.newCount }
   }, [organizerOrders, user, loadOrganizerOrders, loadMyOrders])
 
   // Lookup by QR payload or short ref, return order info without checking in
@@ -238,20 +237,18 @@ export function useOrders({ user, events, loadEvents, loadMyEvents, setLoad, set
 
     if (!relevantItems.length) return { error: 'Aucun billet valide pour cet événement.' }
 
-    const alreadyIn = relevantItems.every(i => i.checkedIn)
-    if (alreadyIn) return { already: true, order }
-
-    const { error } = await supabase.from('order_items').update({
-      checked_in:       true,
-      checked_in_count: null, // will be set per item below
-      checked_in_at:    new Date().toISOString(),
-      checked_in_by:    user?.id,
-    }).in('id', relevantItems.map(i => i.id))
+    // "Already in?" is decided by the database at the moment of the scan,
+    // not by this screen's copy — so the same QR scanned at two gates lets
+    // the holder in once.
+    const { data, error } = await supabase.rpc('checkin_order', { p_order: order.id, p_event: eventId, p_in: true })
 
     if (error) return { error: error.message }
-    // set count = qty for each
-    for (const item of relevantItems) {
-      await supabase.from('order_items').update({ checked_in_count: item.qty }).eq('id', item.id)
+    if (!data?.ok) {
+      return { error: data?.error === 'not_paid' ? 'Commande non payée ou remboursée.' : 'Aucun billet valide pour cet événement.' }
+    }
+    if (data.already) {
+      await loadOrganizerOrders(user?.id)
+      return { already: true, order }
     }
     await loadOrganizerOrders(user?.id)
     await loadMyOrders(user?.id, undefined, user?.name)

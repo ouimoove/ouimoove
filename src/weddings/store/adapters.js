@@ -31,6 +31,17 @@ const chunks = (list, size = 200) => {
 const WEDDING_COLUMNS = ['id', 'groom_name', 'bride_name', 'family_name', 'groom_culture', 'bride_culture', 'country', 'city',
   'currency', 'budget_total', 'guest_target', 'hashtag', 'slogan', 'lang', 'slug', 'site_published', 'site', 'prefs', 'status']
 const weddingRow = (w) => Object.fromEntries(WEDDING_COLUMNS.filter((k) => k in w).map((k) => [k, w[k]]))
+// Top-level keys of `next` that differ from `prev` (removed keys become null).
+// Returns null when nothing changed.
+const changedKeys = (prev, next) => {
+  const a = prev && typeof prev === 'object' ? prev : {}
+  const b = next && typeof next === 'object' ? next : {}
+  const out = {}
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out[k] = k in b ? b[k] : null
+  }
+  return Object.keys(out).length ? out : null
+}
 const clean = (r) => {
   const { local, ...rest } = r // eslint-disable-line no-unused-vars
   // Plans made on the device can carry explicit nulls for list columns that are NOT NULL.
@@ -46,8 +57,23 @@ export const remote = {
   async createWedding(w) {
     return check(await supabase.from('weddings').insert(weddingRow(w)).select().single())
   },
-  async updateWedding(id, patch) {
-    return check(await supabase.from('weddings').update(weddingRow(patch)).eq('id', id).select().single())
+  // `before` is the wedding as this screen last saw it. `prefs` and `site` are
+  // settings objects both partners edit: only the keys that changed are sent
+  // and merged in the database, so two people changing different settings at
+  // the same moment no longer overwrite each other's whole object.
+  async updateWedding(id, patch, before = {}) {
+    const { prefs, site, ...rest } = weddingRow(patch)
+    let row = null
+    if (Object.keys(rest).length) {
+      row = check(await supabase.from('weddings').update(rest).eq('id', id).select().single())
+    }
+    const prefsDiff = prefs === undefined ? null : changedKeys(before.prefs, prefs)
+    const siteDiff = site === undefined ? null : changedKeys(before.site, site)
+    if (prefsDiff || siteDiff) {
+      const merged = check(await supabase.rpc('merge_wedding_settings', { p_wedding: id, p_prefs: prefsDiff, p_site: siteDiff }))
+      row = { ...(row || {}), ...merged }
+    }
+    return row
   },
   async deleteWedding(id) {
     check(await supabase.from('weddings').delete().eq('id', id))

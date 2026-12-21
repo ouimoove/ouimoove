@@ -222,7 +222,7 @@ export function useEvents({ user, userRole, setLoad, setErr }) {
 
       // Delete removed ticket types
       const toDelete = (existing || []).filter(t => !newNames.has(t.name)).map(t => t.id)
-      if (toDelete.length) await supabase.from('ticket_types').delete().in('id', toDelete)
+      if (toDelete.length) await supabase.from('ticket_types').delete().in('id', toDelete).eq('quantity_sold', 0)
 
       for (const t of ev.tickets) {
         if (existingByName[t.name]) {

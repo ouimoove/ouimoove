@@ -1,7 +1,8 @@
-// Refunds. PayDunya has no refund endpoint, so a refund is a payout (their
-// "disbursement" API) of the order total to the buyer's mobile-money number,
-// paid from the merchant balance — or, when no payout is possible (card
-// orders) or wanted, a bookkeeping-only "manual" refund the admin pays by hand.
+// Refunds. A refund is a FedaPay payout ("dépôt") of the order total to the
+// buyer's mobile-money number, paid from the FedaPay balance — or, when no
+// payout is possible or wanted, a bookkeeping-only "manual" refund the admin
+// pays by hand. In Togo FedaPay pays out to Mixx by Yas (T-Money) only, so
+// Flooz and card orders are refunded manually.
 //
 // Flow: an organizer REQUESTS a refund for an order on their event; an admin
 // APPROVES or REJECTS it. Approval marks the order refunded, returns the
@@ -21,17 +22,28 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const PD_HEADERS = {
-  'PAYDUNYA-MASTER-KEY':  Deno.env.get('PAYDUNYA_MASTER_KEY')  ?? '',
-  'PAYDUNYA-PRIVATE-KEY': Deno.env.get('PAYDUNYA_PRIVATE_KEY') ?? '',
-  'PAYDUNYA-TOKEN':       Deno.env.get('PAYDUNYA_TOKEN')        ?? '',
-  'Content-Type': 'application/json',
-}
-const DISBURSE = 'https://app.paydunya.com/api/v2/disburse'
-const IS_LIVE = Deno.env.get('PAYDUNYA_MODE') === 'live'
+const IS_LIVE = Deno.env.get('FEDAPAY_ENV') === 'live'
+const FEDAPAY_BASE = IS_LIVE ? 'https://api.fedapay.com/v1' : 'https://sandbox-api.fedapay.com/v1'
 
-// Our payment_method values -> PayDunya payout channels (Togo).
-const WITHDRAW_MODE: Record<string, string> = { tmoney: 't-money-togo', flooz: 'moov-togo' }
+// Our payment_method values -> FedaPay payout modes (Togo: Mixx by Yas only).
+const WITHDRAW_MODE: Record<string, string> = { tmoney: 'togocel' }
+
+async function fedapay(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown) {
+  const res = await fetch(`${FEDAPAY_BASE}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${Deno.env.get('FEDAPAY_SECRET_KEY') ?? ''}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  return { ok: res.ok, json: await res.json().catch(() => null) }
+}
+// deno-lint-ignore no-explicit-any
+const unwrapPayout = (j: any) => j?.['v1/payout'] ?? j?.payout ?? (Array.isArray(j) ? j[0] : j)
+// deno-lint-ignore no-explicit-any
+const fedapayMessage = (j: any) => String(j?.message || (j?.errors && Object.values(j.errors).flat().join(' ')) || 'erreur inconnue').slice(0, 200)
 
 // deno-lint-ignore no-explicit-any
 type Admin = any
@@ -53,7 +65,7 @@ const checkedIn = (c: unknown) => Array.isArray(c) ? c.some((n) => Number(n) > 0
 async function loadRefundableOrder(admin: Admin, orderId: string) {
   const { data: order } = await admin
     .from('orders')
-    .select('id, user_id, buyer_name, total_cfa, payment_method, payment_status, order_items(id, event_id, ticket_type_id, quantity, checked_in, checked_in_count, is_resale, resold)')
+    .select('id, user_id, buyer_name, buyer_email, total_cfa, payment_method, payment_status, order_items(id, event_id, ticket_type_id, quantity, checked_in, checked_in_count, is_resale, resold)')
     .eq('id', orderId)
     .maybeSingle()
   if (!order) return { error: 'Commande introuvable.' }
@@ -73,42 +85,40 @@ async function loadRefundableOrder(admin: Admin, orderId: string) {
   return { order, items, events: events ?? [] }
 }
 
-// Marks the order refunded and puts the tickets back on sale.
+// Marks the order refunded and puts the tickets back on sale — one database
+// transaction (finish_refund): 'refunding' -> 'refunded' plus the stock
+// decrement, so two finalizes can't both return the tickets.
 async function completeRefund(admin: Admin, requestId: string, status: 'paid_out' | 'manual', decidedBy: string, extra: Record<string, unknown> = {}) {
   const { data: req } = await admin.from('refund_requests').select('order_id').eq('id', requestId).single()
-
-  const { data: claimed } = await admin
-    .from('orders').update({ payment_status: 'refunded' })
-    .eq('id', req.order_id).eq('payment_status', 'paid').select('id')
-
-  if (claimed && claimed.length > 0) {
-    const { data: items } = await admin.from('order_items').select('ticket_type_id, quantity, is_resale').eq('order_id', req.order_id)
-    for (const it of items ?? []) {
-      if (it.is_resale) continue
-      const { data: tk } = await admin.from('ticket_types').select('quantity_sold').eq('id', it.ticket_type_id).single()
-      if (tk) {
-        await admin.from('ticket_types')
-          .update({ quantity_sold: Math.max(0, (tk.quantity_sold || 0) - it.quantity) })
-          .eq('id', it.ticket_type_id)
-      }
-    }
-  }
+  const { error } = await admin.rpc('finish_refund', { p_order: req.order_id })
+  if (error) throw error
 
   await admin.from('refund_requests').update({
     status, decided_by: decidedBy, decided_at: new Date().toISOString(), payout_error: null, ...extra,
-  }).eq('id', requestId)
+  }).eq('id', requestId).eq('status', 'processing')
 }
 
+// Payout didn't go out: the order becomes a normal paid order again (check-in
+// works again) and the request goes back to the admin. Guarded, so a request
+// that was meanwhile completed by another call is never reopened.
 async function revertToPending(admin: Admin, requestId: string, message: string, extra: Record<string, unknown> = {}) {
-  await admin.from('refund_requests').update({ status: 'pending', payout_error: message, ...extra }).eq('id', requestId)
+  const { data: req } = await admin.from('refund_requests').select('order_id').eq('id', requestId).single()
+  if (req?.order_id) await admin.rpc('cancel_refund', { p_order: req.order_id })
+  await admin.from('refund_requests').update({ status: 'pending', payout_error: message, ...extra }).eq('id', requestId).eq('status', 'processing')
+}
+
+const REFUND_BLOCKED: Record<string, string> = {
+  not_found:  'Commande introuvable.',
+  not_paid:   'Cette commande n’est pas payée (ou déjà remboursée).',
+  checked_in: 'Des billets de cette commande ont déjà été validés à l’entrée.',
+  resale:     'Les commandes de revente ne peuvent pas être remboursées ici.',
 }
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
 
-  // PayDunya requires a valid callback URL for payouts. We never trust it for
-  // state changes (status is re-checked with PayDunya via 'finalize'), so it
-  // just acknowledges.
+  // Old payout callbacks (PayDunya era): acknowledged and ignored. Payout
+  // status is only ever read from the provider via 'finalize'.
   if (new URL(req.url).searchParams.get('cb') === '1') return new Response('ok', { headers: CORS })
 
   try {
@@ -180,17 +190,17 @@ serve(async (req) => {
     if (action === 'finalize') {
       const { data: r } = await admin.from('refund_requests').select('*').eq('id', requestId).eq('status', 'processing').maybeSingle()
       if (!r?.payout_token) return json({ error: 'Rien à vérifier pour cette demande.' }, 409)
-      const res = await fetch(`${DISBURSE}/check-status`, { method: 'POST', headers: PD_HEADERS, body: JSON.stringify({ disburse_invoice: r.payout_token }) })
-      const st = await res.json().catch(() => null)
-      if (st?.status === 'success') {
+      const res = await fedapay('GET', `/payouts/${encodeURIComponent(r.payout_token)}`)
+      const status = String(unwrapPayout(res.json)?.status ?? '')
+      if (status === 'sent') {
         await completeRefund(admin, requestId, 'paid_out', user.id)
         return json({ ok: true, status: 'success' })
       }
-      if (st?.status === 'failed') {
-        await revertToPending(admin, requestId, 'Le paiement a échoué chez PayDunya. Vous pouvez réessayer.')
+      if (status === 'failed') {
+        await revertToPending(admin, requestId, 'Le paiement a échoué chez FedaPay. Vous pouvez réessayer.')
         return json({ ok: false, status: 'failed', error: 'Le paiement a échoué. Vous pouvez réessayer.' })
       }
-      return json({ ok: false, status: st?.status ?? 'unknown', error: 'Paiement encore en cours de traitement.' })
+      return json({ ok: false, status: status || 'unknown', error: 'Paiement encore en cours de traitement.' })
     }
 
     // ── approve ────────────────────────────────────────────────────
@@ -212,6 +222,15 @@ serve(async (req) => {
       }
       const { order } = loaded
 
+      // Lock the order and park it in 'refunding': from here a scan at the
+      // door is refused, so nobody gets in on a ticket whose money is going back.
+      const { data: begun, error: beginErr } = await admin.rpc('begin_refund', { p_order: order.id })
+      if (beginErr || !begun?.ok) {
+        const msg = REFUND_BLOCKED[begun?.error] ?? 'Impossible de bloquer la commande pour le remboursement.'
+        await revertToPending(admin, requestId, msg)
+        return json({ error: msg }, 409)
+      }
+
       if (mode === 'manual') {
         await completeRefund(admin, requestId, 'manual', user.id)
         return json({ ok: true, mode: 'manual' })
@@ -220,7 +239,7 @@ serve(async (req) => {
       // payout
       const withdrawMode = WITHDRAW_MODE[String(order.payment_method)]
       if (!withdrawMode) {
-        const msg = 'Cette commande a été payée par carte : marquez-la comme remboursée et payez manuellement.'
+        const msg = 'FedaPay ne peut rembourser automatiquement que les paiements Mixx by Yas (T-Money). Marquez-la comme remboursée et payez manuellement.'
         await revertToPending(admin, requestId, msg)
         return json({ error: msg }, 400)
       }
@@ -230,51 +249,53 @@ serve(async (req) => {
         await revertToPending(admin, requestId, msg)
         return json({ error: msg }, 400)
       }
-      if (!IS_LIVE) {
-        const msg = 'Le paiement automatique n’est disponible qu’en mode live. Utilisez « paiement manuel ».'
-        await revertToPending(admin, requestId, msg)
-        return json({ error: msg }, 400)
-      }
 
-      let disburseToken: string | null = null
+      let payoutId: string | null = null
       try {
-        const init = await fetch(`${DISBURSE}/get-invoice`, {
-          method: 'POST', headers: PD_HEADERS,
-          body: JSON.stringify({
-            account_alias: phone,
-            amount: Number(order.total_cfa),
-            withdraw_mode: withdrawMode,
-            callback_url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/process-refund?cb=1`,
-          }),
-        }).then((r) => r.json())
-
-        if (init?.response_code !== '00' || !init?.disburse_token) {
-          const msg = `PayDunya a refusé le paiement : ${init?.response_text || init?.description || 'erreur inconnue'}`
+        const names = String(order.buyer_name || 'Client OuiMoove').trim().split(/\s+/)
+        const created = await fedapay('POST', '/payouts', {
+          amount: Number(order.total_cfa),
+          currency: { iso: 'XOF' },
+          mode: withdrawMode,
+          description: `Remboursement billet OuiMoove ${String(order.id).slice(0, 8)}`,
+          customer: {
+            firstname: names[0].slice(0, 60),
+            lastname: (names.slice(1).join(' ') || names[0]).slice(0, 60),
+            email: order.buyer_email || `client-${String(order.user_id).slice(0, 8)}@ouimoove.app`,
+            phone_number: { number: phone, country: 'tg' },
+          },
+        })
+        const payout = unwrapPayout(created.json)
+        if (!created.ok || !payout?.id) {
+          const msg = `FedaPay a refusé le remboursement : ${fedapayMessage(created.json)}`
           await revertToPending(admin, requestId, msg)
           return json({ error: msg }, 502)
         }
-        disburseToken = init.disburse_token
-        // Recorded BEFORE submitting so a crash below can be resolved with 'finalize'.
-        await admin.from('refund_requests').update({ payout_token: disburseToken, payout_provider: withdrawMode, payout_phone: phone }).eq('id', requestId)
+        payoutId = String(payout.id)
+        // Recorded BEFORE sending so a crash below can be resolved with 'finalize'.
+        await admin.from('refund_requests').update({ payout_token: payoutId, payout_provider: `fedapay:${withdrawMode}`, payout_phone: phone }).eq('id', requestId)
 
-        const sub = await fetch(`${DISBURSE}/submit-invoice`, {
-          method: 'POST', headers: PD_HEADERS,
-          body: JSON.stringify({ disburse_invoice: disburseToken, disburse_id: String(Date.now()).slice(-12) }),
-        }).then((r) => r.json())
-
-        if (sub?.response_code === '00') {
-          await completeRefund(admin, requestId, 'paid_out', user.id, { payout_token: disburseToken, payout_provider: withdrawMode, payout_phone: phone })
+        const started = await fedapay('PUT', '/payouts/start', { payouts: [{ id: Number(payoutId) }] })
+        const status = String(unwrapPayout(started.json)?.status ?? '')
+        if (started.ok && status === 'sent') {
+          await completeRefund(admin, requestId, 'paid_out', user.id)
           return json({ ok: true, mode: 'payout' })
         }
-        const msg = `Le paiement n’a pas abouti : ${sub?.response_text || sub?.description || 'erreur inconnue'}`
-        await revertToPending(admin, requestId, msg)
-        return json({ error: msg }, 502)
+        if (!started.ok || status === 'failed') {
+          const msg = `Le remboursement n’a pas abouti : ${fedapayMessage(started.json)}`
+          await revertToPending(admin, requestId, msg)
+          return json({ error: msg }, 502)
+        }
+        // Sent to the operator but not confirmed yet: stays 'processing'
+        // until « Vérifier le statut » sees 'sent' or 'failed'.
+        await admin.from('refund_requests').update({ payout_error: 'Envoi en cours chez l’opérateur — vérifiez le statut dans quelques minutes.' }).eq('id', requestId)
+        return json({ ok: false, status: status || 'processing', error: 'Remboursement en cours d’envoi. Utilisez « Vérifier le statut » dans quelques minutes.' })
       } catch (err) {
         // The payout may or may not have gone out — leave it 'processing' with
-        // its token so the admin can 'finalize' (re-check with PayDunya).
+        // its id so the admin can 'finalize' (re-check with FedaPay).
         console.error('process-refund payout error:', err)
         await admin.from('refund_requests').update({ payout_error: 'Statut inconnu — vérifiez le paiement.' }).eq('id', requestId)
-        return json({ error: 'Statut du paiement inconnu. Utilisez « Vérifier le statut ».', unknown: !!disburseToken }, 502)
+        return json({ error: 'Statut du paiement inconnu. Utilisez « Vérifier le statut ».', unknown: !!payoutId }, 502)
       }
     }
 

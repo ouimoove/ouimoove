@@ -29,12 +29,23 @@ export function useOrganizerAdmin({ user }) {
   }, [])
 
   const promoteToOrganizer = useCallback(async (targetUserId, applicationId) => {
-    const { error } = await supabase.rpc('promote_to_organizer', { target_user_id: targetUserId })
-    if (error) { console.error('promoteToOrganizer:', error); return false }
     if (applicationId) {
-      await supabase.from('organizer_applications')
+      const { data: claimed, error: claimErr } = await supabase.from('organizer_applications')
         .update({ status: 'approved', reviewed_at: new Date().toISOString(), reviewed_by: user?.id })
-        .eq('id', applicationId)
+        .eq('id', applicationId).eq('status', 'pending')
+        .select('id')
+      if (claimErr) { console.error('promoteToOrganizer claim:', claimErr); return false }
+      if (!claimed?.length) { await loadApplications(); return false }   // another admin already decided
+    }
+    const { error } = await supabase.rpc('promote_to_organizer', { target_user_id: targetUserId })
+    if (error) {
+      console.error('promoteToOrganizer:', error)
+      if (applicationId) {
+        await supabase.from('organizer_applications')
+          .update({ status: 'pending', reviewed_at: null, reviewed_by: null })
+          .eq('id', applicationId).eq('status', 'approved')
+      }
+      return false
     }
     await loadApplications()
     return true
@@ -44,6 +55,7 @@ export function useOrganizerAdmin({ user }) {
     const { error } = await supabase.from('organizer_applications')
       .update({ status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user?.id })
       .eq('id', applicationId)
+      .eq('status', 'pending')
     if (error) { console.error('rejectApplication:', error); return false }
     await loadApplications()
     return true
@@ -131,13 +143,13 @@ export function useOrganizerAdmin({ user }) {
     if (insertErr && !insertErr.message.includes('duplicate')) {
       console.error('approveCityRequest insert:', insertErr); return false
     }
-    const { error } = await supabase.from('city_requests').update({ status: 'approved' }).eq('id', requestId)
+    const { error } = await supabase.from('city_requests').update({ status: 'approved' }).eq('id', requestId).eq('status', 'pending')
     if (error) { console.error('approveCityRequest update:', error); return false }
     return true
   }, [])
 
   const denyCityRequest = useCallback(async (requestId) => {
-    const { error } = await supabase.from('city_requests').update({ status: 'denied' }).eq('id', requestId)
+    const { error } = await supabase.from('city_requests').update({ status: 'denied' }).eq('id', requestId).eq('status', 'pending')
     if (error) { console.error('denyCityRequest:', error); return false }
     return true
   }, [])

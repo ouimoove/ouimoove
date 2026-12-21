@@ -76,6 +76,8 @@ serve(async (req) => {
 
     if (type === 'resale') {
       orderType = 'resale'
+      // Listings held by checkouts abandoned more than 40 minutes ago go back on sale.
+      await admin.rpc('release_expired_reservations')
       const priced = await priceListing(admin, listingId, user.id, 'active')
       if (!priced.ok) return json({ error: priced.error }, 400)
       total = priced.total
@@ -114,16 +116,19 @@ serve(async (req) => {
     if (listingToReserve) {
       const { data: reserved } = await admin
         .from('ticket_listings')
-        .update({ status: 'reserved', buyer_id: user.id })
+        .update({ status: 'reserved', buyer_id: user.id, reserved_at: new Date().toISOString() })
         .eq('id', listingToReserve)
         .eq('status', 'active')
         .select('id')
       if (!reserved || reserved.length === 0) return json({ error: 'Cette annonce n’est plus disponible.' }, 409)
     }
 
+    // Only ever undo OUR reservation (never one another buyer made since).
     const releaseListing = async () => {
       if (listingToReserve) {
-        await admin.from('ticket_listings').update({ status: 'active', buyer_id: null }).eq('id', listingToReserve)
+        await admin.from('ticket_listings')
+          .update({ status: 'active', buyer_id: null, reserved_at: null })
+          .eq('id', listingToReserve).eq('status', 'reserved').eq('buyer_id', user.id)
       }
     }
 

@@ -4,7 +4,7 @@ import { Browser } from '@capacitor/browser'
 
 // Cart/checkout/resale-purchase orchestration — shared by CartModal,
 // CheckoutModal, EventDetailModal, ResaleMarketModal, and two of App.jsx's
-// own effects (the PayDunya return handler and the justPaidOrder realtime
+// own effects (the FedaPay return handler and the justPaidOrder realtime
 // listener), all of which need to "open a checkout URL" or "celebrate an
 // order" the same way. Kept together rather than split further since every
 // caller needs more than one of these functions and they share the
@@ -17,17 +17,17 @@ export function useCheckoutFlow(store, toast, { open, close }) {
   const celebrateOrder = (orderId, message = 'Paiement confirmé ! Vos billets sont disponibles.') => {
     if (!orderId || celebratedOrders.current.has(orderId)) return
     celebratedOrders.current.add(orderId)
-    // In the native app the PayDunya checkout is an in-app browser sheet on
+    // In the native app the FedaPay checkout is an in-app browser sheet on
     // top of the webview — dismiss it so the celebration is visible.
     if (Capacitor.isNativePlatform()) Browser.close().catch(() => {})
     toast(message, 'success')
     open('tickets')
   }
 
-  // On the web, checkout navigates the tab to PayDunya and the return URL
+  // On the web, checkout navigates the tab to FedaPay and the return URL
   // brings the user back. Inside the Capacitor shell, navigating the webview
   // away would leave the app entirely — so open checkout in the in-app
-  // browser instead and let the paydunya-webhook + justPaidOrder realtime
+  // browser instead and let the fedapay-webhook + justPaidOrder realtime
   // listener complete and celebrate the order (no return redirect needed).
   const openCheckout = async (url) => {
     if (Capacitor.isNativePlatform()) await Browser.open({ url })
@@ -38,7 +38,7 @@ export function useCheckoutFlow(store, toast, { open, close }) {
     const result = store.addToCart(event, selections)
     if (!result) { toast('Sélectionnez au moins 1 billet', 'error'); return }
     if (result.error) { toast(result.error, 'error'); return }
-    toast('Billets ajoutés au panier !', 'success')
+    toast('Billets ajoutés au panier', 'success')
     close()
   }
 

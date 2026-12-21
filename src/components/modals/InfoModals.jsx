@@ -8,22 +8,23 @@ import { STEPS, FAQS } from '../../data/content.js'
    Shared bits
    ════════════════════════════════════════════════════════════ */
 const card = {
-  background: 'var(--cream)',
-  border: '2px solid var(--line)',
-  borderRadius: 24,
-  padding: '18px 20px',
+  background: 'var(--bg)',
+  border: '1px solid var(--line)',
+  borderRadius: 12,
+  padding: '16px 20px',
 }
 const primaryBtn = {
+  display: 'inline-flex', alignItems: 'center', gap: 8,
   background: 'var(--orange)',
-  color: 'var(--plum)', border: 'none', borderRadius: 999,
-  padding: '13px 26px', fontWeight: 700, fontSize: '0.95rem',
+  color: 'var(--plum)', border: 'none', borderRadius: 12,
+  height: 44, padding: '0 20px', fontWeight: 600, fontSize: '0.9375rem',
   cursor: 'pointer', fontFamily: 'var(--font-body)',
-  boxShadow: '0 8px 22px rgba(244,154,14,.34)',
 }
 const ghostBtn = {
-  background: '#fff', color: 'var(--purple)',
-  border: '2px solid #e4d3df', borderRadius: 999,
-  padding: '12px 22px', fontWeight: 700, fontSize: '0.92rem',
+  display: 'inline-flex', alignItems: 'center', gap: 8,
+  background: '#fff', color: 'var(--plum)',
+  border: '1px solid var(--line)', borderRadius: 12,
+  height: 44, padding: '0 18px', fontWeight: 500, fontSize: '0.9375rem',
   cursor: 'pointer', fontFamily: 'var(--font-body)',
 }
 
@@ -42,47 +43,46 @@ export function OnboardingModal({ open, onClose }) {
       <ModalBody>
         <div style={{ textAlign: 'center', padding: '8px 4px 4px' }}>
           <div style={{
-            width: 88, height: 88, borderRadius: '50%', margin: '0 auto 20px', fontSize: '2.3rem', color: '#fff',
+            width: 56, height: 56, borderRadius: 14, margin: '0 auto 20px', fontSize: '1.5rem',
+            color: 'var(--purple)', background: 'var(--lilac)',
             display: 'grid', placeItems: 'center',
-            background: 'radial-gradient(circle at 80% 15%, rgba(244,154,14,.6), transparent 60%), linear-gradient(145deg, var(--deep), var(--purple))',
-            boxShadow: '0 12px 30px rgba(139,34,118,.35)',
           }}><Icon glyph={s.emoji} /></div>
           <h2 style={{
-            fontFamily: 'var(--font-display)', fontWeight: 800,
-            fontSize: '1.5rem', marginBottom: 12, color: 'var(--plum)',
+            fontFamily: 'var(--font-display)', fontWeight: 600,
+            fontSize: '1.5rem', lineHeight: 1.2, marginBottom: 8, color: 'var(--plum)',
           }}>{s.title}</h2>
           <p style={{
-            color: 'var(--muted)', fontSize: '0.97rem', lineHeight: 1.6,
-            maxWidth: 420, margin: '0 auto 22px',
+            color: 'var(--text2)', fontSize: '0.9375rem', lineHeight: 1.6,
+            maxWidth: 420, margin: '0 auto 24px',
           }}>{s.text}</p>
 
-          {/* progress dots */}
-          <div style={{ display: 'flex', gap: 7, justifyContent: 'center', marginBottom: 24 }}>
+          {/* progress */}
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 24 }}>
             {STEPS.map((_, i) => (
               <span key={i} {...clickable(() => setStep(i))} aria-label={`Étape ${i + 1}`} style={{
-                width: i === step ? 22 : 8, height: 8, borderRadius: 99,
-                background: i === step ? 'var(--purple)' : '#e4d3df',
-                cursor: 'pointer', transition: 'all .25s',
+                width: 24, height: 4, borderRadius: 2,
+                background: i <= step ? 'var(--purple)' : '#e3dbd2',
+                cursor: 'pointer', transition: 'background-color .2s',
               }} />
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
             {step > 0 && (
-              <button style={ghostBtn} onClick={() => setStep(step - 1)}>← Précédent</button>
+              <button style={ghostBtn} onClick={() => setStep(step - 1)}>Précédent</button>
             )}
             {isLast ? (
-              <button style={primaryBtn} onClick={finish}>C’est parti <Icon name="rocket" /></button>
+              <button style={primaryBtn} onClick={finish}>Voir les événements</button>
             ) : (
-              <button style={primaryBtn} onClick={() => setStep(step + 1)}>Suivant →</button>
+              <button style={primaryBtn} onClick={() => setStep(step + 1)}>Suivant</button>
             )}
           </div>
 
           {!isLast && (
             <button onClick={finish} style={{
               background: 'none', border: 'none', color: 'var(--muted)',
-              fontSize: '0.82rem', cursor: 'pointer', marginTop: 16,
-              textDecoration: 'underline', fontFamily: 'var(--font-body)',
+              fontSize: '0.875rem', cursor: 'pointer', marginTop: 16, padding: 4,
+              fontFamily: 'var(--font-body)',
             }}>Passer l’introduction</button>
           )}
         </div>
@@ -101,13 +101,13 @@ function FaqItem({ q, a, open, onToggle }) {
         width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: 12, padding: '14px 16px', background: 'transparent', border: 'none',
         cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-body)',
-        fontSize: '0.98rem', fontWeight: 700, color: 'var(--plum)',
+        fontSize: '0.98rem', fontWeight: 600, color: 'var(--plum)',
       }}>
         <span>{q}</span>
         <span style={{
-          color: 'var(--purple)', fontSize: '1.3rem', lineHeight: 1, flexShrink: 0,
+          color: 'var(--muted)', display: 'grid', flexShrink: 0,
           transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .2s',
-        }}>＋</span>
+        }}><Icon name="plus" size={18} /></span>
       </button>
       {open && (
         <p style={{
@@ -187,7 +187,7 @@ export function ContactModal({ open, onClose, onSubmit, user, toast }) {
         {sent ? (
           <div style={{ textAlign: 'center', padding: '24px 8px' }}>
             <div style={{ fontSize: '3rem', marginBottom: 12 }}><Icon name="checkCircle" /></div>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '1.2rem', marginBottom: 8 }}>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.2rem', marginBottom: 8 }}>
               Message envoyé !
             </h3>
             <p style={{ color: 'var(--muted)', fontSize: '0.92rem', lineHeight: 1.6, maxWidth: 360, margin: '0 auto 20px' }}>
@@ -262,7 +262,7 @@ export function TermsBody() {
     <div>
       {TERMS_SECTIONS.map(([h, p], i) => (
         <div key={i} style={{ marginBottom: 16 }}>
-          <h4 style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)', marginBottom: 5 }}>{h}</h4>
+          <h4 style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text)', marginBottom: 5 }}>{h}</h4>
           <p style={{ color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.6 }}>{p}</p>
         </div>
       ))}
@@ -288,11 +288,11 @@ const PRIVACY_SECTIONS = [
   ['1. Qui sommes-nous',
     "OuiMoove est une plateforme de billetterie d’événements. Le responsable du traitement de vos données personnelles est l’exploitant d’OuiMoove, joignable à ouimoovellc@gmail.com."],
   ['2. Données que nous collectons',
-    "Compte : nom, email, mot de passe (chiffré). Commandes : billets achetés, montants, moyen de paiement utilisé (nous ne stockons jamais vos identifiants bancaires ou mobile money — ceux-ci sont traités directement par notre partenaire de paiement SèviGo). Contenu que vous publiez : photos, vidéos et légendes dans le Feed. Technique : adresse IP, type d’appareil, journaux de connexion, cookies strictement nécessaires au fonctionnement du site."],
+    "Compte : nom, email, mot de passe (chiffré). Commandes : billets achetés, montants, moyen de paiement utilisé (nous ne stockons jamais vos identifiants bancaires ou mobile money — ceux-ci sont traités directement par notre partenaire de paiement FedaPay). Contenu que vous publiez : photos, vidéos et légendes dans le Feed. Technique : adresse IP, type d’appareil, journaux de connexion, cookies strictement nécessaires au fonctionnement du site."],
   ['3. Pourquoi nous les utilisons',
     "Fournir le service (créer votre compte, traiter vos commandes, générer vos billets), vous contacter (confirmations, notifications), assurer la sécurité et prévenir la fraude, et respecter nos obligations légales et comptables."],
   ['4. Partage des données',
-    "Nous ne vendons jamais vos données personnelles. Elles sont partagées uniquement avec : notre partenaire de paiement (SèviGo) pour traiter vos transactions, l’organisateur d’un événement pour la validation de vos billets, et les autorités compétentes si la loi l’exige."],
+    "Nous ne vendons jamais vos données personnelles. Elles sont partagées uniquement avec : notre partenaire de paiement (FedaPay) pour traiter vos transactions, l’organisateur d’un événement pour la validation de vos billets, et les autorités compétentes si la loi l’exige."],
   ['5. Conservation',
     "Vos données de compte sont conservées tant que votre compte est actif. Les données liées aux transactions (commandes, billets) sont conservées après suppression de votre compte pour satisfaire nos obligations comptables et légales, mais ne sont alors visibles qu’au niveau administratif — les organisateurs ne voient plus votre nom une fois votre compte supprimé."],
   ['6. Vos droits (RGPD — résidents de l’UE)',
@@ -316,7 +316,7 @@ export function PrivacyModal({ open, onClose, onDeleteAccount }) {
       <ModalBody>
         {PRIVACY_SECTIONS.map(([h, p], i) => (
           <div key={i} style={{ marginBottom: 16 }}>
-            <h4 style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text)', marginBottom: 5 }}>{h}</h4>
+            <h4 style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text)', marginBottom: 5 }}>{h}</h4>
             <p style={{ color: 'var(--muted)', fontSize: '0.88rem', lineHeight: 1.6 }}>{p}</p>
           </div>
         ))}

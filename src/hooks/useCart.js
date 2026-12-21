@@ -2,9 +2,11 @@ import { useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { edgeErrorMessage } from '../utils/helpers.js'
 
-// Set VITE_PAYMENT_MODE=paydunya in .env (and Vercel env vars) to use real PayDunya payments.
-// Default is 'simulation' (direct DB insert as paid — no redirect).
+// Set VITE_PAYMENT_MODE=fedapay in .env (and Vercel env vars) for real
+// payments through FedaPay ('paydunya', the old value, is treated the same).
+// Default is 'simulation' (development only).
 const PAYMENT_MODE = import.meta.env.VITE_PAYMENT_MODE || 'simulation'
+const LIVE_PAYMENTS = PAYMENT_MODE !== 'simulation'
 
 // Cart + checkout. Consumes events/loadEvents/loadMyOrders/loadResaleListings
 // as plain arguments from other domains (one-directional — nothing calls
@@ -50,9 +52,9 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
 
   const clearCart = useCallback(() => setCart([]), [setCart])
 
-  // ── PURCHASE (simulation or PayDunya) ──────────────────────
+  // ── PURCHASE (FedaPay, free tickets, or simulation) ─────────
   // `discountAmount` only feeds the local (simulation / free-order) path and the
-  // on-screen total. In PayDunya mode the server ignores it: it receives just
+  // on-screen total. With FedaPay the server ignores it: it receives just
   // the promo *code* and recomputes every price and the discount itself.
   const purchase = useCallback(async (method, phone = '', discountAmount = 0, promoCode = '') => {
     if (!user || !cart.length) return null
@@ -67,31 +69,30 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
     const rawTotal = cart.reduce((s, i) => s + i.price * i.qty, 0)
     const total    = Math.max(0, rawTotal - discountAmount)
 
-    if (PAYMENT_MODE === 'paydunya' && total > 0) {
-      // ── PayDunya flow ──
-      const returnUrl = `${window.location.origin}/?paydunya_return=1`
-      const cancelUrl = `${window.location.origin}/?paydunya_cancel=1`
+    if (LIVE_PAYMENTS && total > 0) {
+      // ── FedaPay flow ── (FedaPay sends the buyer back to /paiement?id=…&status=…)
+      const returnUrl = `${window.location.origin}/paiement`
 
       // Only ids + quantities + promo code go up. The server prices the cart
       // from the database, applies the discount, creates the order and the
       // pending payment itself, and identifies the buyer from the session
       // token — nothing the browser says about money is trusted.
-      const { data: pdData, error: pdError } = await supabase.functions.invoke('create-paydunya-payment', {
+      const { data: pdData, error: pdError } = await supabase.functions.invoke('create-fedapay-payment', {
         body: {
           type: 'purchase',
           cart: cart.map((i) => ({ ticketTypeId: i.ticketTypeId, qty: i.qty })),
           promoCode: promoCode || undefined,
-          returnUrl, cancelUrl, method, phone,
+          returnUrl, method, phone,
         },
       })
 
-      if (pdError || pdData?.response_code !== '00') {
-        console.error('PayDunya create error:', pdError || pdData)
-        return { pdError: (await edgeErrorMessage(pdError, pdData)) || pdData?.description || pdData?.response_text || 'Erreur de paiement' }
+      if (pdError || !pdData?.checkout_url) {
+        console.error('FedaPay create error:', pdError || pdData)
+        return { pdError: (await edgeErrorMessage(pdError, pdData)) || pdData?.error || 'Erreur de paiement' }
       }
 
-      // Kept for the "cancelled at checkout" UI path only — completion itself
-      // happens server-side (verify-paydunya-payment / paydunya-webhook).
+      // Lets the return page know which transaction to check. Completion itself
+      // happens server-side (verify-fedapay-payment / fedapay-webhook).
       sessionStorage.setItem('om_pending', JSON.stringify({
         type: 'purchase', orderId: pdData.order_id, token: pdData.token, userId: user.id,
       }))
@@ -100,7 +101,36 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
       return { redirect: pdData.checkout_url }
     }
 
-    // ── Simulation flow ──
+    // ── Free tickets ──
+    // One database call locks the ticket rows, checks there are places left,
+    // creates the order and counts it. (Before: separate writes from this
+    // browser's copy of the counts, which raced — and buyers may not update
+    // ticket counts, so free events never filled up.)
+    if (cart.every((item) => !(item.price > 0))) {
+      const { data: freeOrderId, error: freeError } = await supabase.rpc('claim_free_order', {
+        p_lines: cart.map((item) => ({ ticket_type_id: item.ticketTypeId, qty: item.qty })),
+        p_buyer_name: user.name || null,
+      })
+      if (freeError) {
+        console.error('claim_free_order:', freeError)
+        const msg = String(freeError.message || '')
+        return {
+          error: msg.includes('sold_out') ? 'Plus assez de places pour ce billet.'
+            : msg.includes('event_past') ? 'Cet événement est déjà passé.'
+            : 'Réservation impossible pour le moment.',
+        }
+      }
+      clearCart()
+      const freshFree = await loadEvents()
+      await loadMyOrders(user.id, freshFree, user.name)
+      if (user.email) {
+        supabase.functions.invoke('send-ticket-email', { body: { to: user.email, userName: user.name, orderId: freeOrderId, items: cart.map(i => ({ eventTitle: i.eventTitle, ticketName: i.ticketName, price: 0, qty: i.qty })), total: 0, method: 'free' } }).catch(console.error)
+      }
+      return { ok: true, orderId: freeOrderId }
+    }
+
+    // ── Simulation flow (development only: paid orders from the browser are
+    // refused by the database in production) ──
     const orderId = crypto.randomUUID()
     const { error: orderError } = await supabase.from('orders').insert({
       id:             orderId,
@@ -152,23 +182,27 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
     return { ok: true, orderId }
   }, [user, cart, events, clearCart, loadEvents, loadMyOrders])
 
-  // ── VERIFY PAYDUNYA RETURN ─────────────────────────────────
+  // ── VERIFY THE RETURN FROM FEDAPAY ─────────────────────────
   // Order completion (order_items, ticket counts, payment_status, resale
-  // transfer, email/push) all happens server-side now — in
-  // verify-paydunya-payment, which is the same code path the paydunya-webhook
-  // hits. This call just asks "is it done yet?" and refreshes the UI; it's
-  // safe to call even if the webhook already completed the order.
-  const verifyPaydunyaReturn = useCallback(async () => {
-    const raw = sessionStorage.getItem('om_pending')
-    if (!raw) return { cancelled: true }
-
-    const pending = JSON.parse(raw)
+  // transfer, email/push) happens server-side — in verify-fedapay-payment,
+  // the same code the fedapay-webhook runs. This call just asks "is it done
+  // yet?" and refreshes the UI; it's safe even if the webhook already
+  // completed the order. `transactionId` comes from FedaPay's ?id= on the
+  // return URL; the one saved at checkout wins if both exist.
+  const verifyPaymentReturn = useCallback(async (transactionId) => {
+    let pending = {}
+    try { pending = JSON.parse(sessionStorage.getItem('om_pending') || '{}') } catch { /* ignore */ }
     sessionStorage.removeItem('om_pending')
+    const id = pending.token || transactionId
+    if (!id) return { cancelled: true }
 
-    const { data: verifyData, error: verifyError } = await supabase.functions.invoke('verify-paydunya-payment', {
-      body: { token: pending.token },
+    const { data: verifyData, error: verifyError } = await supabase.functions.invoke('verify-fedapay-payment', {
+      body: { id },
     })
 
+    // Mobile money can still be waiting for the approval on the buyer's phone:
+    // the webhook will finish the order, so don't call it a failure.
+    if (!verifyError && verifyData?.status === 'pending') return { pending: true }
     if (verifyError || verifyData?.status !== 'completed') {
       return { cancelled: true }
     }
@@ -187,6 +221,6 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
   return {
     cart, cartCount, cartTotal,
     addToCart, removeFromCart, clearCart,
-    purchase, verifyPaydunyaReturn,
+    purchase, verifyPaymentReturn,
   }
 }

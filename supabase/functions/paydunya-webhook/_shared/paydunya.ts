@@ -32,12 +32,35 @@ export async function sha512Hex(input: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-type CompleteResult = { status: 'completed' | 'failed'; handled: boolean; alreadyCompleted?: boolean }
+type CompleteResult = { status: 'completed' | 'failed' | 'pending'; handled: boolean; alreadyCompleted?: boolean }
+
+// PayDunya statuses that mean the buyer will never pay this invoice.
+// Anything else (notably 'pending': a Tmoney/Flooz approval still waiting on
+// the buyer's phone) must leave the order alone — failing it here used to
+// delete the order, and the webhook's later 'completed' then issued nothing.
+const FINAL_FAILURES = new Set(['cancelled', 'canceled', 'failed', 'expired'])
+
+// Hands a reserved resale listing back to the market — only if it is still
+// reserved for THIS buyer. Unguarded, a late failure for buyer A could wipe
+// buyer B's newer reservation and let a third buyer reserve it too.
+async function releaseListing(admin: ReturnType<typeof adminClient>, listingId: unknown, buyerId: string) {
+  if (!listingId) return
+  await admin.from('ticket_listings')
+    .update({ status: 'active', buyer_id: null, reserved_at: null })
+    .eq('id', listingId).eq('status', 'reserved').eq('buyer_id', buyerId)
+}
+
+async function currentOutcome(admin: ReturnType<typeof adminClient>, token: string): Promise<CompleteResult> {
+  const { data: now } = await admin.from('pending_payments').select('status').eq('token', token).maybeSingle()
+  if (now?.status === 'completed') return { status: 'completed', handled: false, alreadyCompleted: true }
+  return { status: now?.status === 'pending' ? 'pending' : 'failed', handled: false }
+}
 
 // Confirms a PayDunya token with PayDunya's own servers, then completes the
 // underlying order exactly once. Safe to call from both the browser
-// return-flow and the PayDunya webhook — whichever call gets here first does
-// the writes; the other is a no-op thanks to the conditional UPDATE below.
+// return-flow and the PayDunya webhook, at the same time: every write below
+// is a conditional UPDATE or runs inside one database transaction
+// (complete_cart_order / complete_resale_order) that claims the order first.
 export async function confirmAndComplete(token: string): Promise<CompleteResult> {
   const admin  = adminClient()
   const pdData = await confirmWithPaydunya(token)
@@ -57,6 +80,9 @@ export async function confirmAndComplete(token: string): Promise<CompleteResult>
   }
 
   if (pdData?.status !== 'completed') {
+    if (!FINAL_FAILURES.has(String(pdData?.status ?? ''))) {
+      return { status: 'pending', handled: false }
+    }
     const { data: claimed } = await admin
       .from('pending_payments')
       .update({ status: 'failed' })
@@ -64,10 +90,8 @@ export async function confirmAndComplete(token: string): Promise<CompleteResult>
       .eq('status', 'pending')
       .select('token')
     if (claimed && claimed.length > 0) {
-      await admin.from('orders').delete().eq('id', pending.order_id)
-      if (pending.type === 'resale') {
-        await admin.from('ticket_listings').update({ status: 'active', buyer_id: null }).eq('id', pending.payload.listingId)
-      }
+      await admin.from('orders').update({ payment_status: 'failed' }).eq('id', pending.order_id).eq('payment_status', 'pending')
+      if (pending.type === 'resale') await releaseListing(admin, pending.payload?.listingId, pending.user_id)
     }
     return { status: 'failed', handled: true }
   }
@@ -97,70 +121,59 @@ export async function confirmAndComplete(token: string): Promise<CompleteResult>
         token, order_id: pending.order_id, type: pending.type, paid, expected: expectedTotal,
         pricingError: priced.ok ? null : priced.error,
       })
-      if (pending.type === 'resale') {
-        await admin.from('ticket_listings').update({ status: 'active', buyer_id: null }).eq('id', rawPayload.listingId)
-      }
+      if (pending.type === 'resale') await releaseListing(admin, rawPayload.listingId, pending.user_id)
+      return { status: 'failed', handled: true }
     }
-    return { status: 'failed', handled: true }
-  }
-
-  // Atomically claim the order — only the winner of this race performs the writes below.
-  const { data: claimedOrder } = await admin
-    .from('orders')
-    .update({ payment_status: 'paid' })
-    .eq('id', pending.order_id)
-    .eq('payment_status', 'pending')
-    .select('id')
-
-  if (!claimedOrder || claimedOrder.length === 0) {
-    await admin.from('pending_payments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('token', token)
-    return { status: 'completed', handled: false, alreadyCompleted: true }
+    // Lost the claim: the other caller (webhook or browser) got here first —
+    // typically it already completed the order, which is why the listing no
+    // longer reads as 'reserved'. Report what actually happened.
+    return await currentOutcome(admin, token)
   }
 
   // From here on, everything issued comes from the database-priced result —
   // event/ticket ids, quantities and prices are never taken from the payload.
   const payload = { ...rawPayload, total: expectedTotal } as Record<string, any>
 
+  // One transaction: claim the order (pending -> paid), add the tickets and
+  // count them, under row locks. Only the first caller gets completed=true.
+  let done: { completed?: boolean; oversold?: string[]; error?: string } | null = null
   if (pending.type === 'resale' && priced.ok && 'listing' in priced) {
-    const l = priced.listing
-    await admin.from('order_items').insert({
-      order_id:       pending.order_id,
-      event_id:       l.eventId,
-      ticket_type_id: l.ticketTypeId,
-      quantity:       l.quantity,
-      unit_price_cfa: l.askPrice,
-      is_resale:      true,
+    const { data, error } = await admin.rpc('complete_resale_order', {
+      p_order: pending.order_id, p_user: pending.user_id, p_listing: priced.listing.id,
     })
-    await admin.from('order_items').update({ resold: true }).eq('id', l.orderItemId)
-    await admin.from('ticket_listings').update({
-      status: 'sold', buyer_id: pending.user_id, buyer_order_id: pending.order_id, sold_at: new Date().toISOString(),
-    }).eq('id', l.id)
+    if (error) throw error
+    done = data
+    if (done?.error === 'listing_not_reserved') {
+      // Paid, but the listing is no longer this buyer's (reservation expired
+      // and someone else took it). Keep the order for a manual refund.
+      await admin.from('pending_payments').update({ status: 'failed' }).eq('token', token).eq('status', 'pending')
+      console.error('PAID RESALE WITHOUT RESERVATION — refund needed', { token, order_id: pending.order_id, listing: priced.listing.id })
+      return { status: 'failed', handled: true }
+    }
   } else if (priced.ok && 'lines' in priced) {
     payload.cart = priced.lines
-    const cart = priced.lines
-    for (const item of cart) {
-      await admin.from('order_items').insert({
-        order_id:       pending.order_id,
-        event_id:       item.eventId,
-        ticket_type_id: item.ticketTypeId,
-        quantity:       item.qty,
-        unit_price_cfa: item.price,
+    const lines = priced.lines.map((l) => ({
+      event_id: l.eventId, ticket_type_id: l.ticketTypeId, qty: l.qty, price: l.price,
+    }))
+    const { data, error } = await admin.rpc('complete_cart_order', { p_order: pending.order_id, p_lines: lines })
+    if (error) throw error   // webhook answers 500, PayDunya retries; nothing was half-written
+    done = data
+    if (done?.oversold?.length) {
+      console.error('OVERSOLD — paid after the last ticket went; organizer must refund or add places', {
+        token, order_id: pending.order_id, ticket_types: done.oversold,
       })
-      const { data: tk } = await admin
-        .from('ticket_types')
-        .select('quantity_sold, quantity_total')
-        .eq('id', item.ticketTypeId)
-        .single()
-      if (tk) {
-        await admin
-          .from('ticket_types')
-          .update({ quantity_sold: Math.min((tk.quantity_sold || 0) + item.qty, tk.quantity_total) })
-          .eq('id', item.ticketTypeId)
-      }
     }
   }
 
-  await admin.from('pending_payments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('token', token)
+  if (!done?.completed) {
+    const { data: order } = await admin.from('orders').select('payment_status').eq('id', pending.order_id).maybeSingle()
+    if (order?.payment_status === 'paid') {
+      await admin.from('pending_payments').update({ status: 'completed', completed_at: new Date().toISOString() }).eq('token', token).neq('status', 'completed')
+      return { status: 'completed', handled: false, alreadyCompleted: true }
+    }
+    console.error('PAID BUT ORDER NOT PENDING — refund needed', { token, order_id: pending.order_id, order_status: order?.payment_status ?? 'missing' })
+    return { status: 'failed', handled: true }
+  }
 
   // Notifications — fire-and-forget, only on the call that actually completed the order.
   if (pending.type !== 'resale') {

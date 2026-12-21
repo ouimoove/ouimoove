@@ -41,6 +41,10 @@ const ResaleMarketModal = lazy(() => import('./components/modals/ResaleMarketMod
 const FeedModal         = lazy(() => import('./components/modals/FeedModal.jsx').then(m => ({ default: m.FeedModal })))
 const RSVPModal         = lazy(() => import('./components/modals/RSVPModal.jsx').then(m => ({ default: m.RSVPModal })))
 
+// The address the visitor arrived on, read once before any effect tidies the
+// URL (the payment return and invite handlers replace it with "/").
+const LANDING = { path: window.location.pathname, params: new URLSearchParams(window.location.search) }
+
 function App() {
   const store = useStore()
   // Dev only: http://localhost:5173/?demo swaps in sample events to review the homepage
@@ -85,7 +89,7 @@ function App() {
 
   // Fires "here are your tickets" the moment any of my orders gets marked
   // paid — including when it happens via the webhook, independent of
-  // whether the browser ever made it back to the PayDunya return URL.
+  // whether the browser ever made it back to the FedaPay return page.
   useEffect(() => {
     if (!store.justPaidOrder) return
     checkout.celebrateOrder(store.justPaidOrder.orderId)
@@ -111,24 +115,28 @@ function App() {
     store.loadCities().then(list => { if (list?.length) setCities(list) })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── PayDunya return handling ───────────────────────────────
+  // ── Return from FedaPay: /paiement?id=<transaction>&status=<…> ──
+  // The status in the URL is only a hint; the real one is asked from FedaPay
+  // (verify-fedapay-payment). Cancelling also goes through the check, so a
+  // reserved resale ticket is released straight away.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
 
-    if (params.get('paydunya_return') === '1') {
-      window.history.replaceState({}, '', window.location.pathname)
+    if (window.location.pathname === '/paiement') {
+      const txId = params.get('id')
+      const hintCancelled = params.get('status') === 'canceled' || params.get('status') === 'declined'
+      window.history.replaceState({}, '', '/')
       ;(async () => {
-        toast('Vérification du paiement…', 'info')
-        const result = await store.verifyPaydunyaReturn()
+        if (!hintCancelled) toast('Vérification du paiement…', 'info')
+        const result = await store.verifyPaymentReturn(txId)
         if (result?.ok) {
           checkout.celebrateOrder(result.orderId)
+        } else if (result?.pending) {
+          toast('Paiement en cours de confirmation. Vos billets apparaîtront dans « Mes billets ».', 'info')
         } else {
-          toast('Paiement annulé ou échoué.', 'error')
+          toast(hintCancelled ? 'Paiement annulé.' : 'Paiement annulé ou échoué.', hintCancelled ? 'info' : 'error')
         }
       })()
-    } else if (params.get('paydunya_cancel') === '1') {
-      window.history.replaceState({}, '', window.location.pathname)
-      toast('Paiement annulé.', 'info')
     } else if (params.get('invite')) {
       const token = params.get('invite')
       window.history.replaceState({}, '', window.location.pathname)
@@ -166,8 +174,8 @@ function App() {
 
   // ── First-visit onboarding ─────────────────────────────────
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const hasFlow = params.get('paydunya_return') || params.get('paydunya_cancel') || params.get('invite') || params.get('event')
+    const params = LANDING.params
+    const hasFlow = LANDING.path === '/paiement' || params.get('invite') || params.get('event')
     if (hasFlow) return
     if (!localStorage.getItem('om_onboarded')) {
       const t = setTimeout(() => {

@@ -65,21 +65,20 @@ Deno.serve(async (req) => {
       const city = String(body.city ?? '').trim().slice(0, 80);
       if (!city) return json({ error: 'city_required' }, 400);
 
-      const since = new Date(Date.now() - 86_400_000).toISOString();
-      const { count } = await db.from('wedding_sevizi_requests').select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id).gte('created_at', since);
-      if ((count ?? 0) >= DAILY_LIMIT) return json({ error: 'too_many_requests' }, 429);
-
       const message = typeof body.message === 'string' ? body.message.trim().slice(0, 800) : '';
       const guests = Number(body.guests) > 0 ? Math.min(Math.round(Number(body.guests)), 5000) : null;
       const budget = Number(body.budget) > 0 ? Math.round(Number(body.budget)) : null;
       const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.event_date ?? '')) ? body.event_date : null;
 
-      const row = await db.from('wedding_sevizi_requests').insert({
-        user_id: user.id, wedding_id: body.wedding_id ?? null, category: body.category, city,
-        event_date: eventDate, guests, budget, message: message || null,
-      }).select('id').single();
-      if (row.error) throw row.error;
+      // Count + insert under one per-user lock: five requests sent at the
+      // same moment can no longer all slip under the daily limit.
+      const slot = await db.rpc('sevizi_request_slot', {
+        p_user: user.id, p_limit: DAILY_LIMIT, p_wedding: body.wedding_id ?? null, p_category: body.category,
+        p_city: city, p_event_date: eventDate, p_guests: guests, p_budget: budget, p_message: message || null,
+      });
+      if (slot.error) throw slot.error;
+      if (!slot.data) return json({ error: 'too_many_requests' }, 429);
+      const row = { data: { id: slot.data as string } };
 
       let seviziId: string | null = null;
       try {

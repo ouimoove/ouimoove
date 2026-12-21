@@ -147,7 +147,7 @@ export function WeddingProvider({ user, toast, tx, children }) {
     const before = wedding
     setWeddings((prev) => prev.map((w) => (w.id === before.id ? { ...w, ...patch } : w)))
     try {
-      await adapter.updateWedding(before.id, patch)
+      await adapter.updateWedding(before.id, patch, before)
       return true
     } catch (e) {
       setWeddings((prev) => prev.map((w) => (w.id === before.id ? before : w)))

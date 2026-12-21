@@ -82,7 +82,7 @@ export function useStore() {
 
   // ── REALTIME: notify when one of my orders gets marked paid ────────
   // Order completion can happen via the browser's own return-flow call OR
-  // independently via the paydunya-webhook (e.g. if the browser never made
+  // independently via the fedapay-webhook (e.g. if the browser never made
   // it back to the return URL). This subscription is what lets the "here
   // are your tickets" celebration fire in the second case too — it reacts
   // to the actual DB transition rather than relying solely on the redirect.
@@ -196,7 +196,7 @@ export function useStore() {
     addToCart: cart.addToCart, removeFromCart: cart.removeFromCart, clearCart: cart.clearCart,
 
     purchase: cart.purchase,
-    verifyPaydunyaReturn: cart.verifyPaydunyaReturn,
+    verifyPaymentReturn: cart.verifyPaymentReturn,
 
     toggleFavorite: auth.toggleFavorite,
 

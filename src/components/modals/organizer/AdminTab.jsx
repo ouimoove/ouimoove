@@ -104,7 +104,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {isSuperAdmin && (
         <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+            <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
               <Icon name="crown" /> Administrateurs ({admins.length})
             </p>
             <button onClick={refreshAdmins} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻</button>
@@ -135,7 +135,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
               {admins.map(a => (
                 <div key={a.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Icon name={a.role === 'super_admin' ? 'crown' : 'key'} /> {a.full_name || a.email}
                       {a.id === currentUserId && <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.72rem' }}>(vous)</span>}
                     </div>
@@ -160,7 +160,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {/* ── Refund requests ── */}
       <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
             <Icon name="undo" /> Demandes de remboursement ({refunds.length})
           </p>
           <button onClick={refreshRefunds} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻</button>
@@ -171,12 +171,13 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {refunds.map(r => {
-              const canPayout = r.payment_method === 'tmoney' || r.payment_method === 'flooz'
+              // FedaPay pays out to Mixx by Yas (T-Money) only in Togo.
+              const canPayout = r.payment_method === 'tmoney'
               const busyR = refundBusy[r.id]
               const processing = r.status === 'processing'
               return (
                 <div key={r.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
                     {r.buyer_name || 'Acheteur'} — {Number(r.order_total).toLocaleString('fr-FR')} FCFA
                   </div>
                   <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>
@@ -216,7 +217,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
                       {canPayout && (
                         <button
                           disabled={busyR}
-                          onClick={() => { if (window.confirm('Envoyer ' + Number(r.order_total).toLocaleString('fr-FR') + ' FCFA à ce numéro depuis votre solde PayDunya ?')) runRefund(() => onApproveRefund(r.id, 'payout', refundPhones[r.id] ?? r.payout_phone ?? ''), r.id) }}
+                          onClick={() => { if (window.confirm('Envoyer ' + Number(r.order_total).toLocaleString('fr-FR') + ' FCFA à ce numéro depuis votre solde FedaPay ?')) runRefund(() => onApproveRefund(r.id, 'payout', refundPhones[r.id] ?? r.payout_phone ?? ''), r.id) }}
                           style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(34,197,94,.4)', background: 'rgba(34,197,94,.12)', color: 'var(--success)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600, opacity: busyR ? 0.5 : 1 }}
                         >{busyR ? '…' : '✓ Rembourser'}</button>
                       )}
@@ -232,7 +233,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {/* ── Pending events (moderation queue) ── */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
             <Icon name="clock" /> Événements en attente ({pendingEvents.length})
           </p>
           <button onClick={refreshPendingEvents} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻</button>
@@ -246,7 +247,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
               <div key={e.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span>{e.emoji}</span> {e.title}
                     </div>
                     <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>
@@ -281,7 +282,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {/* ── Verification requests ── */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
             <Icon name="shield" /> Demandes de vérification ({verifRequests.length})
           </p>
           <button onClick={refreshVerif} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻</button>
@@ -311,7 +312,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
               <div key={r.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{r.profiles?.name} <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.75rem' }}>#{String(r.profiles?.user_number || '').padStart(6,'0')}</span></div>
+                    <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{r.profiles?.name} <span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.75rem' }}>#{String(r.profiles?.user_number || '').padStart(6,'0')}</span></div>
                     <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>{r.profiles?.email}</div>
                     <a href={r.id_card_url} target="_blank" rel="noreferrer" style={{ color: 'var(--purple3)', fontSize: '0.75rem', marginTop: 4, display: 'inline-block' }}><Icon name="file" /> Voir le document →</a>
                   </div>
@@ -337,7 +338,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {/* ── City requests ── */}
       <div style={{ marginBottom: 24, paddingTop: 20, borderTop: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
             <Icon name="globe" /> Demandes de ville ({cityRequests.length})
           </p>
           <button onClick={() => onLoadCityRequests?.().then(setCityRequests)} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻</button>
@@ -349,7 +350,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
             {cityRequests.map(r => (
               <div key={r.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.9rem' }}><Icon name="globe" /> {r.name}</div>
+                  <div style={{ fontWeight: 600, fontSize: '0.9rem' }}><Icon name="globe" /> {r.name}</div>
                   <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>
                     Demandé par {r.profiles?.name || r.profiles?.email || 'Inconnu'}
                   </div>
@@ -385,7 +386,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
       {/* ── Organizer applications ── */}
       <div style={{ paddingTop: 20, borderTop: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <p style={{ color: 'var(--muted)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
+          <p style={{ color: 'var(--text)', fontSize: '0.9375rem', fontWeight: 500 }}>
             <Icon name="mic" /> Demandes organisateur ({applications?.length || 0})
           </p>
           <button onClick={onRefresh} style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.78rem' }}>↻ Actualiser</button>
@@ -398,7 +399,7 @@ export function AdminTab({ applications, onPromote, onReject, onRefresh, onLoadV
               <div key={a.id} style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
                 <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{a.userName}</div>
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{a.userName}</div>
                     <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>{a.userEmail}</div>
                     <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>{new Date(a.date).toLocaleDateString('fr-FR')}</div>
                   </div>

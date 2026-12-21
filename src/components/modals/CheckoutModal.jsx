@@ -97,8 +97,8 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
       <ModalHeader title="Paiement" subtitle="Paiement sécurisé" />
       <ModalBody>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-          <img src="/sevigo-logo.png" alt="SèviGo" style={{ height: 14, width: 'auto' }} />
-          <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>Paiement traité en toute sécurité par SèviGo</span>
+          <Icon name="lock" size={14} style={{ color: 'var(--muted)' }} />
+          <span style={{ color: 'var(--muted)', fontSize: '0.8125rem' }}>Paiement sécurisé par FedaPay</span>
         </div>
         {/* Order summary */}
         <div className={styles.summary}>
@@ -124,7 +124,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
         {finalTotal === 0 ? (
           <>
             <div style={{ textAlign: 'center', padding: '18px 0', color: 'var(--success)', fontSize: '0.92rem', fontWeight: 600 }}>
-              <Icon name="sparkles" /> Billet(s) gratuit(s) — aucun paiement requis
+              <Icon name="ticket" /> Billet(s) gratuit(s) — aucun paiement requis
             </div>
             <button className={styles.confirmBtn} onClick={submitFree} disabled={loading}>
               {loading ? 'Traitement en cours…' : 'Confirmer gratuitement'}
@@ -143,7 +143,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
                     value={promoInput}
                     onChange={e => { setPromoInput(e.target.value.toUpperCase()); setPromoError('') }}
                     onKeyDown={e => e.key === 'Enter' && applyPromo()}
-                    style={{ flex: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    style={{ flex: 1 }}
                   />
                   <button
                     onClick={applyPromo}
