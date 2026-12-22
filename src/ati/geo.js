@@ -40,7 +40,7 @@ export function readCities(text) {
 
   // → { lat, lon, cc, exact } or null. exact is false when only the country
   // was recognised.
-  return function find(place) {
+  const look = (place) => {
     const parts = String(place || '').split(/[,;/()\n]|\s[-–]\s/).map(norm).filter(Boolean)
     if (!parts.length) return null
     let country = ''
@@ -67,6 +67,21 @@ export function readCities(text) {
     if (state && states[state]) return { lat: states[state].lat, lon: states[state].lon, cc: 'US', exact: false }
     const only = country || (state ? 'US' : asCountry) || countries[parts[parts.length - 1]]
     return only && middle[only] ? { lat: middle[only][0], lon: middle[only][1], cc: only, exact: false } : null
+  }
+  return function find(place) {
+    const r = look(place)
+    if (r?.exact) return r
+    // "Lomé Togo", without the comma: does it end with a country or a state?
+    const w = String(place || '').trim().split(/[\s,;]+/)
+    let near = r
+    for (let i = w.length - 1; i > 0; i--) {
+      const end = norm(w.slice(i).join(' '))
+      if (!countries[end] && !US[end]) continue
+      const q = look(`${w.slice(0, i).join(' ')}, ${end}`)
+      if (q?.exact) return q
+      if (countries[end]) near ??= q
+    }
+    return near
   }
 }
 
