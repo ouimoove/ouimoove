@@ -4,6 +4,7 @@ import './style.css'
 import * as api from './backend.js'
 import { arr, family, layout } from './family.js'
 import { cropAt, cropCss, dragCrop, zoomCrop, MAX_ZOOM } from './crop.js'
+import { loadGeo } from './geo.js'
 import { example, EXAMPLE_ME } from './example.js'
 import { lang, setLang, t } from './i18n.js'
 
@@ -37,13 +38,17 @@ let form = null
 let query = ''
 let unwatch = null
 let claims = null // person id → { user_id, name }; null when unknown
+let added = null // ids of the people this account added; null when unknown
 let later = false // the "claim your profile" reminder was put away
 let signed = {} // photo path → { url, at }
 
 const guest = () => !demo && tree?.role === 'guest' // looking through a link, no account
 const canEdit = () => !!demo || (loaded && !!tree && (tree.role === 'owner' || tree.role === 'editor'))
 // Everyone signed in may edit the profile they claimed.
-const canEditPerson = (id) => canEdit() || (loaded && !!claims && !!id && id === me())
+// They may also edit whoever they added, until that person claims their profile.
+const canEditPerson = (id) => canEdit() || (loaded && !!claims && !!me() && !!id && (id === me() || (!!added?.has(id) && !claims[id])))
+const canGrow = (id) => canEdit() || (!!added && canEditPerson(id))
+const canShare = (id) => !demo && !!added && !!claims && !claims[id] && id !== me() && !people[id]?.gone && canEditPerson(id)
 const claimedBy = (id) => (!demo && claims?.[id] && claims[id].user_id !== user?.id ? claims[id] : null)
 const me = () => (demo ? demo.me : tree?.me) || null
 const setPeople = (p) => { people = p; F = family(p) }
@@ -51,7 +56,7 @@ const shown = (p) => p.nick || p.name
 
 /* ---------- words about a person ---------- */
 const born = (p) => [p.bd, p.bm && months()[p.bm - 1], p.by].filter(Boolean).join(' ')
-const years = (p) => (p.gone ? `${p.by || '?'} – ${p.dy || '?'}` : p.by ? t(`né(e) en ${p.by}`, `born ${p.by}`) : '')
+const years = (p) => (p.gone ? `${p.by || '?'} – ${p.dy || '?'}` : p.by ? t(`${p.sex === 'f' ? 'née' : p.sex === 'm' ? 'né' : 'né(e)'} en ${p.by}`, `born ${p.by}`) : '')
 function age(p) {
   if (!p.by || p.gone) return ''
   const n = new Date()
@@ -182,6 +187,9 @@ function grid() {
   return ids.map((i) => kin(i, [F.relation(me(), i, lang), people[i].lives].filter(Boolean).join(', ') || years(people[i]))).join('')
     || `<p>${t('Personne ne correspond à cette recherche.', 'Nobody matches that search.')}</p>`
 }
+function clearList() { dropMap(); $('#list>div').innerHTML = '' }
+let atlas = null // the map on screen: { el, set, destroy }
+function dropMap() { atlas?.destroy?.(); atlas = null }
 function drawList() {
   const box = $('#list>div')
   const ids = Object.keys(people)
@@ -198,7 +206,12 @@ function drawList() {
     ids.filter((i) => !people[i].gone && people[i].lives).forEach((i) => { const n = people[i].lives.trim(); (g[norm(n)] ??= { n, i: [] }).i.push(i) })
     const v = Object.values(g).sort((a, b) => b.i.length - a.i.length || a.n.localeCompare(b.n))
     const miss = ids.filter((i) => !people[i].gone && !people[i].lives).length
-    box.innerHTML = `<h2>${t('Où vit la famille', 'Where everyone lives')}</h2>${
+    if (!$('#map')) {
+      dropMap()
+      box.innerHTML = `<h2>${t('Où vit la famille', 'Where everyone lives')}</h2><div id="mapw"><div id="map" role="group" aria-label="${t('Carte du monde', 'World map')}"><p>${t('On ouvre la carte.', 'Opening the map.')}</p></div><div id="mapc" hidden></div></div><p class="hint" id="mapn"></p><div id="places"></div>`
+    }
+    drawMap(ids)
+    $('#places').innerHTML = `${
       v.map((x) => `<div class="place"><h3>${esc(x.n)}</h3><div class="grid">${x.i.map((i) => kin(i, people[i].from ? t('Origine : ', 'Born in ') + people[i].from : '')).join('')}</div></div>`).join('')
       || `<p>${t('Ajoutez une ville à un profil et elle apparaîtra ici.', 'Add a home town to someone’s profile and it shows up here.')}</p>`}${
       miss && v.length ? `<p class="hint">${t(`${miss} sans ville pour l’instant.`, `${miss} with no home town yet.`)}</p>` : ''}`
@@ -218,7 +231,65 @@ function drawList() {
   }
 }
 
+async function drawMap(ids) {
+  const el = $('#map')
+  let geo
+  let make
+  try { [geo, { createMap: make }] = await Promise.all([loadGeo(), import('./map.js')]) } catch (e) {
+    console.error('ati map', e)
+    if (el.isConnected && !atlas) el.innerHTML = `<p>${t('La carte ne s’ouvre pas. Vérifiez votre connexion.', 'The map won’t open. Check your connection.')}</p>`
+    return
+  }
+  if (!el.isConnected) return
+  if (atlas?.el !== el) {
+    dropMap()
+    atlas = { el, ...make(el, geo, {
+      face: (id) => (F.has(id) ? face(people[id]) : ''),
+      onPick: (who, label) => (who.length === 1 ? open(who[0]) : mapCard(who, label)),
+      words: { zin: t('Agrandir', 'Zoom in'), zout: t('Réduire', 'Zoom out'), all: t('Voir tout', 'See everyone'), pin: (n, where) => t(`${n} personne${n > 1 ? 's' : ''} : ${where}`, `${n} ${n > 1 ? 'people' : 'person'}: ${where}`) },
+    }) }
+  }
+  const spots = {}
+  const lost = []
+  const lands = new Set()
+  for (const i of ids) {
+    if (people[i].gone || !people[i].lives) continue
+    const g = geo.find(people[i].lives)
+    if (!g) { lost.push(people[i].lives.trim()); continue }
+    lands.add(g.cc)
+    const key = `${g.lat},${g.lon}`
+    ;(spots[key] ??= { key, lat: g.lat, lon: g.lon, label: people[i].lives.trim().split(',')[0], ids: [] }).ids.push(i)
+  }
+  const v = Object.values(spots)
+  atlas.set(v)
+  const n = v.reduce((s, p) => s + p.ids.length, 0)
+  const names = [...new Set(lost)]
+  $('#mapn').textContent = [
+    n ? t(`${n} personne${n > 1 ? 's' : ''} dans ${lands.size} pays.`, `${n} ${n > 1 ? 'people' : 'person'} in ${lands.size} ${lands.size > 1 ? 'countries' : 'country'}.`) : t('Ajoutez « Vit à » dans un profil et son visage apparaîtra sur la carte.', 'Fill in “Lives in” on a profile and their face appears on the map.'),
+    names.length ? t(`Introuvable : ${names.join(' ; ')}. Écrivez la ville puis le pays, par exemple « Lomé, Togo ».`, `Not found: ${names.join('; ')}. Write the city, then the country, like “Lomé, Togo”.`) : '',
+    t('Villes : GeoNames, CC BY 4.0.', 'Cities: GeoNames, CC BY 4.0.'),
+  ].filter(Boolean).join(' ')
+}
+function mapCard(who, label) {
+  const c = $('#mapc')
+  c.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><h3>${esc(label)}</h3><button type="button" class="sq" aria-label="${t('Fermer', 'Close')}">✕</button></div>${who.filter(F.has).map((i) => kin(i, F.relation(me(), i, lang))).join('')}`
+  c.hidden = false
+  c.querySelector('.sq').onclick = () => { c.hidden = true }
+}
+
 /* ---------- one person ---------- */
+// "Mom", "Son", "Sister": as precise as the profile allows.
+const isA = (id, f, m, either) => ({ f, m }[people[id].sex] || either)
+const kinName = {
+  parent: (i) => isA(i, t('Mère', 'Mom'), t('Père', 'Dad'), 'Parent'),
+  child: (i) => isA(i, t('Fille', 'Daughter'), t('Fils', 'Son'), t('Enfant', 'Child')),
+  sibling: (i) => isA(i, t('Sœur', 'Sister'), t('Frère', 'Brother'), t('Frère ou sœur', 'Sibling')),
+}
+// Which parent can still be added.
+function missing(id) {
+  const has = F.parents(id).map((i) => people[i].sex)
+  return has.length > 1 ? [] : [['f', t('Mère', 'Mom')], ['m', t('Père', 'Dad')]].filter(([s]) => !has.includes(s))
+}
 function drawPanel() {
   const b = $('#panel')
   const p = people[sel]
@@ -227,12 +298,12 @@ function drawPanel() {
   const rel = F.relation(mine, sel, lang)
   const ed = canEdit()
   const other = claimedBy(sel)
-  const free = !p.gone && !other
+  const free = !p.gone && !other && !(guest() && tree.person && tree.person !== sel)
   const fam = [
-    ...F.parents(sel).map((i) => [i, 'Parent']),
+    ...F.parents(sel).map((i) => [i, kinName.parent(i)]),
     ...F.partners(sel).map((i) => [i, t('Partenaire', 'Partner')]),
-    ...F.siblings(sel).map((i) => [i, t('Frère ou sœur', 'Sibling')]),
-    ...F.kids(sel).map((i) => [i, t('Enfant', 'Child')]),
+    ...F.siblings(sel).map((i) => [i, kinName.sibling(i)]),
+    ...F.kids(sel).map((i) => [i, kinName.child(i)]),
   ]
   const facts = [
     [t('Nom complet', 'Full name'), p.nick ? p.name : ''], [t('Nom de naissance', 'Birth name'), p.maiden],
@@ -249,7 +320,8 @@ ${p.story ? `<section><h3>${t('Son histoire', 'Story')}</h3><p>${esc(p.story)}</
 ${arr(p.facts).length ? `<section><h3>${t('À savoir', 'Good to know')}</h3><ul class="facts">${arr(p.facts).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
 ${pics.length ? `<section><h3>Photos</h3><div class="pics">${pics.map((i) => `<button data-pic="${esc(i)}" aria-label="${t('Agrandir la photo', 'Enlarge photo')}"><img src="${esc(src(i))}" alt=""></button>`).join('')}</div></section>` : ''}
 ${fam.length ? `<section><h3>${t('Famille proche', 'Close family')}</h3>${fam.map((f) => kin(...f)).join('')}</section>` : ''}
-${ed ? `<section><h3>${t('Ajouter à la famille', 'Add to the family')}</h3><div class="row">${F.parents(sel).length < 2 ? '<button data-new="parent">Parent</button>' : ''}<button data-new="partner">${t('Partenaire', 'Partner')}</button><button data-new="child">${t('Enfant', 'Child')}</button>${F.parents(sel).length ? `<button data-new="sibling">${t('Frère ou sœur', 'Sibling')}</button>` : ''}</div>${F.parents(sel).length ? '' : `<p class="hint">${t('Ajoutez d’abord un parent pour pouvoir ajouter des frères et sœurs.', 'Add a parent first, then you can add siblings.')}</p>`}</section>` : ''}`
+${canShare(sel) ? `<section><h3>${t('Lui donner son profil', 'Give them their profile')}</h3><p class="hint" style="margin-bottom:8px">${esc(t(`Envoyez un lien à ${shown(p)}. Après inscription, cette personne pourra modifier son profil, ajouter sa famille et inviter à son tour.`, `Send ${shown(p)} a link. Once signed up, they can edit their profile, add their own family and invite others in turn.`))}</p><button class="go" data-do="share">${t('Partager son profil', 'Share their profile')}</button></section>` : ''}
+${canGrow(sel) ? `<section><h3>${t('Ajouter à la famille', 'Add to the family')}</h3><div class="row">${missing(sel).map(([s, label]) => `<button data-new="parent" data-sex="${s}">${label}</button>`).join('')}<button data-new="partner">${t('Partenaire', 'Partner')}</button><button data-new="child">${t('Enfant', 'Child')}</button>${F.parents(sel).length ? `<button data-new="sibling">${t('Frère ou sœur', 'Sibling')}</button>` : ''}</div>${F.parents(sel).length ? '' : `<p class="hint">${t('Ajoutez d’abord un parent pour pouvoir ajouter des frères et sœurs.', 'Add a parent first, then you can add siblings.')}</p>`}</section>` : ''}`
   b.hidden = false
   b.scrollTop = top
 }
@@ -275,7 +347,7 @@ function welcome() { // what fills the page while the tree has nobody in it
   return say(t('Commencez par vous', 'Start with yourself'), t('Puis vos parents, votre partenaire, vos enfants. Chacun a sa photo, son histoire et sa place sur la branche.', 'Then your parents, partner and children. Everyone gets a photo, a story and a place on the branch.'), [['first', t('M’ajouter', 'Add yourself'), 1], demoB])
 }
 function chrome() {
-  const labels = [t('Arbre', 'Tree'), t('Famille', 'People'), t('Lieux', 'Places'), t('Anniversaires', 'Birthdays')]
+  const labels = [t('Arbre', 'Tree'), t('Famille', 'People'), t('Carte', 'Map'), t('Anniversaires', 'Birthdays')]
   document.querySelectorAll('nav a').forEach((a, i) => {
     a.textContent = labels[i]
     if (VIEWS[i] === view) a.setAttribute('aria-current', 'page')
@@ -304,11 +376,11 @@ function chrome() {
   const ask = !demo && !!user && loaded && !!claims && !later && !me() && Object.keys(people).some((i) => !people[i].gone && !claims[i])
   $('#note').hidden = !(demo || (guest() && loaded) || ask)
   if (guest()) {
-    $('#note span').textContent = t('Vous pouvez regarder. Connectez-vous pour retrouver votre profil et le modifier.', 'You’re just looking. Sign in to claim your profile and edit it.')
-    $('#note button').textContent = t('Se connecter', 'Sign in')
+    $('#note span').textContent = tree.person && F.has(tree.person) ? t(`Profil de ${shown(people[tree.person])}. C’est vous ? Créez votre compte pour le compléter et ajouter votre famille.`, `This is ${shown(people[tree.person])}’s profile. Is it you? Create your account to fill it in and add your family.`) : t('Vous pouvez regarder. Connectez-vous pour retrouver votre profil et le modifier.', 'You’re just looking. Sign in to claim your profile and edit it.')
+    $('#note button').textContent = tree.person ? t('C’est moi', 'That’s me') : t('Se connecter', 'Sign in')
     $('#note button').hidden = false
   } else if (ask) {
-    $('#note span').textContent = t('Trouvez-vous dans l’arbre et touchez « C’est moi » pour modifier votre profil.', 'Find yourself in the tree and tap “This is me” to edit your profile.')
+    $('#note span').textContent = t('Trouvez-vous dans l’arbre et touchez « C’est moi » pour modifier votre profil et ajouter votre famille.', 'Find yourself in the tree and tap “This is me” to edit your profile and add your family.')
     $('#note button').textContent = t('Plus tard', 'Later')
     $('#note button').hidden = false
   }
@@ -328,7 +400,7 @@ function render() {
   $('#list').hidden = view === 'arbre'
   drawPanel()
   drawTree()
-  if (view === 'arbre') $('#list>div').innerHTML = ''
+  if (view === 'arbre') clearList()
   else drawList()
   if (focus) nodeOf(focus)?.focus({ preventScroll: true })
 }
@@ -349,7 +421,7 @@ function close() {
 function route() {
   const h = window.location.hash.slice(1)
   view = VIEWS.includes(h) ? h : 'arbre'
-  $('#list>div').innerHTML = ''
+  clearList()
   render()
 }
 let toastTimer
@@ -382,7 +454,7 @@ function why(e) {
   return t('Cela n’a pas fonctionné. Vérifiez votre connexion et réessayez.', 'That didn’t work. Check your connection and try again.')
 }
 const problem = (m) => Object.assign(new Error(m), { ati: true })
-async function insert(id, d) { if (!demo) await api.addPerson(tree.id, id, d); setPeople({ ...people, [id]: d }) }
+async function insert(id, d) { if (!demo) await api.addPerson(tree.id, id, d); added?.add(id); setPeople({ ...people, [id]: d }) }
 async function patch(id, d) { if (!demo) await api.patchPerson(tree.id, id, d); setPeople({ ...people, [id]: { ...people[id], ...d } }) }
 async function remove(id) { if (!demo) await api.deletePerson(tree.id, id); const { [id]: _, ...rest } = people; setPeople(rest) }
 const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
@@ -421,14 +493,14 @@ async function upload(file) {
 }
 
 /* ---------- forms ---------- */
-const FIELDS = ['name', 'nick', 'maiden', 'bd', 'bm', 'by', 'dy', 'from', 'lives', 'work', 'phone', 'email', 'story']
+const FIELDS = ['name', 'nick', 'sex', 'maiden', 'bd', 'bm', 'by', 'dy', 'from', 'lives', 'work', 'phone', 'email', 'story']
 const NUM = ['bd', 'bm', 'by', 'dy']
 const options = (list, on) => list.map(([k, label]) => `<option value="${esc(k)}"${String(k) === String(on ?? '') ? ' selected' : ''}>${esc(label)}</option>`).join('')
 const byName = (a, b) => String(people[a].name).localeCompare(people[b].name)
 
 // People already in the tree who could become this relative without making
 // anybody their own ancestor.
-function candidates(rel, of) {
+function candidates(rel, of, sex) {
   if (!of || rel === 'sibling') return []
   const above = F.ancestors(of)
   const no = new Set([of])
@@ -436,6 +508,8 @@ function candidates(rel, of) {
     if (rel === 'parent' && (F.parents(of).includes(i) || F.ancestors(i).has(of))) no.add(i)
     if (rel === 'child' && (above.has(i) || F.parents(i).includes(of) || F.parents(i).length > 1)) no.add(i)
     if (rel === 'partner' && F.partners(of).includes(i)) no.add(i)
+    if (rel === 'parent' && sex && people[i].sex && people[i].sex !== sex) no.add(i)
+    if (rel === 'child' && !canEditPerson(i)) no.add(i)
   }
   return Object.keys(people).filter((i) => !no.has(i)).sort(byName)
 }
@@ -447,26 +521,27 @@ function dialog(html, focus) {
 const bar = (label, extra = '') => `<p class="err" id="fe" role="alert" hidden></p><div class="bar"><button class="go" id="save">${label}</button><button type="button" id="cancel">${t('Annuler', 'Cancel')}</button>${extra}</div>`
 
 function edit(f) { // f: { id } to change someone, { rel, of } or { self } to add
-  const p = f.id ? people[f.id] : {}
+  const p = f.id ? people[f.id] : { sex: f.sex || '' }
   form = { ...f, photo: p.photo || '', crop: p.crop || null, photos: [...arr(p.photos)], added: [] }
   const v = (k) => esc(p[k])
   const of = f.of && people[f.of]
-  const ex = candidates(f.rel, f.of)
+  const ex = candidates(f.rel, f.of, f.sex)
   const co = f.rel === 'child' ? F.partners(f.of) : []
   const title = f.id ? t(`Modifier ${shown(p)}`, `Edit ${shown(p)}`)
     : f.self ? t('Commencez par vous', 'Start with yourself')
       : of ? {
-        parent: t(`Ajouter un parent de ${shown(of)}`, `Add a parent for ${shown(of)}`),
+        parent: f.sex === 'f' ? t(`Ajouter la mère de ${shown(of)}`, `Add ${shown(of)}’s mom`) : t(`Ajouter le père de ${shown(of)}`, `Add ${shown(of)}’s dad`),
         partner: t(`Ajouter le ou la partenaire de ${shown(of)}`, `Add a partner for ${shown(of)}`),
         child: t(`Ajouter un enfant de ${shown(of)}`, `Add a child for ${shown(of)}`),
         sibling: t(`Ajouter un frère ou une sœur de ${shown(of)}`, `Add a sibling for ${shown(of)}`),
       }[f.rel] : t('Ajouter une personne', 'Add a person')
   const linked = (i) => arr(p.partners).includes(i) || arr(people[i].partners).includes(f.id)
-  const all = canEdit()
-  const links = f.id && all ? [
-    ...F.parents(f.id).map((i) => [i, 'parent', 'parent']),
+  const all = canEdit() || !f.id || f.id !== me() // nobody marks themselves as deceased or removes themselves
+  const cuttable = (i, k) => canEdit() || k === 'parent' || (k === 'child' ? canEditPerson(i) : !arr(people[i].partners).includes(f.id) || canEditPerson(i))
+  const links = f.id && canGrow(f.id) ? [
+    ...F.parents(f.id).map((i) => [i, 'parent', kinName.parent(i).toLowerCase()]),
     ...F.partners(f.id).filter(linked).map((i) => [i, 'partner', t('partenaire', 'partner')]),
-    ...F.kids(f.id).map((i) => [i, 'child', t('enfant', 'child')])] : []
+    ...F.kids(f.id).map((i) => [i, 'child', kinName.child(i).toLowerCase()])].filter(([i, k]) => cuttable(i, k)) : []
   const opt = `<small>${t('(facultatif)', '(optional)')}</small>`
   dialog(`<form id="pf" autocomplete="off"><h2>${esc(title)}</h2>
 ${ex.length ? `<label>${t('Déjà dans l’arbre ?', 'Already in the tree?')}<select id="f-ex"><option value="">${t('Non, nouvelle personne', 'No, add someone new')}</option>${options(ex.map((i) => [i, people[i].name]))}</select></label>` : ''}
@@ -476,13 +551,14 @@ ${co.length ? `<label>${t('Autre parent', 'Other parent')}<select id="f-co">${op
 <div id="aim"><label>Zoom<input id="f-zoom" type="range" min="1" max="${MAX_ZOOM}" step="0.01"></label><p class="hint" id="aimh" style="margin:0">${t('Faites glisser la photo pour placer le visage dans le cercle.', 'Drag the photo to place the face inside the circle.')}</p><button type="button" id="nophoto" class="plain">${t('Retirer la photo', 'Remove photo')}</button></div></div></div>
 <label class="h">${t('Nom complet', 'Full name')}<input id="f-name" required maxlength="120" value="${v('name')}"></label>
 <label class="h">${t('Surnom', 'Known as')} ${opt}<input id="f-nick" maxlength="60" value="${v('nick')}"></label>
+<label class="h">${t('Femme ou homme', 'Woman or man')}<select id="f-sex">${options([['', t('Non précisé', 'Not said')], ['f', t('Femme', 'Woman')], ['m', t('Homme', 'Man')]], p.sex)}</select></label>
+<label class="h">${t('Nom de naissance', 'Birth name')} <small>${t('(s’il a changé)', '(if it changed)')}</small><input id="f-maiden" maxlength="120" value="${v('maiden')}"></label>
 <label class="t">${t('Jour de naissance', 'Birth day')}<select id="f-bd">${options([['', '–'], ...Array.from({ length: 31 }, (_, i) => [i + 1, i + 1])], p.bd)}</select></label>
 <label class="t">${t('Mois', 'Month')}<select id="f-bm">${options([['', '–'], ...months().map((m, i) => [i + 1, m])], p.bm)}</select></label>
 <label class="t">${t('Année', 'Year')}<input id="f-by" inputmode="numeric" pattern="[0-9]{4}" title="${t('Quatre chiffres, par exemple 1962', 'Four digits, like 1962')}" maxlength="4" value="${v('by')}"></label>
 <label class="h">${t('Lieu de naissance', 'Birthplace')}<input id="f-from" maxlength="120" value="${v('from')}"></label>
 <label class="h">${t('Vit à', 'Lives in')}<input id="f-lives" maxlength="120" placeholder="${t('Ville, pays', 'City, country')}" value="${v('lives')}"></label>
-<label class="h">${t('Métier ou études', 'Work or studies')}<input id="f-work" maxlength="160" value="${v('work')}"></label>
-<label class="h">${t('Nom de naissance', 'Birth name')} <small>${t('(s’il a changé)', '(if it changed)')}</small><input id="f-maiden" maxlength="120" value="${v('maiden')}"></label>
+<label>${t('Métier ou études', 'Work or studies')}<input id="f-work" maxlength="160" value="${v('work')}"></label>
 <label>${t('Son histoire', 'Their story')}<textarea id="f-story" maxlength="8000" placeholder="${t('Où elle ou il a grandi, son caractère, les histoires que tout le monde raconte', 'Where they grew up, what they’re like, the tales everyone tells')}">${v('story')}</textarea></label>
 <label>${t('À savoir', 'Fun facts')} <small>${t('(une chose par ligne)', '(one per line)')}</small><textarea id="f-facts" maxlength="3000" placeholder="${t('Fait le meilleur fufu de la famille', 'Makes the best fufu in the family')}">${esc(arr(p.facts).join('\n'))}</textarea></label>
 <label class="h">${t('Téléphone', 'Phone')}<input id="f-phone" maxlength="40" value="${v('phone')}"></label>
@@ -492,7 +568,7 @@ ${co.length ? `<label>${t('Autre parent', 'Other parent')}<select id="f-co">${op
 <div><label>${t('Autres photos', 'More photos')}<input id="f-more" type="file" accept="image/*" multiple></label><div class="pics" id="mp" style="margin-top:8px"></div></div>
 <p class="hint">${t('Tous les membres de cet arbre peuvent lire ces informations, téléphone et email compris.', 'Everyone in this tree can read all of this, phone and email included.')} ${t('Une personne qui a seulement le lien ne voit ni téléphone ni email.', 'People who only have the link see neither phone nor email.')}</p></div>
 ${links.length ? `<div><h3>${t('Liens', 'Connections')}</h3>${links.map(([i, k, label]) => `<div class="row" style="align-items:center">${esc(people[i].name)}, ${label}<button type="button" class="plain" data-cut="${esc(i)}" data-t="${k}">${t('Détacher', 'Disconnect')}</button></div>`).join('')}</div>` : ''}
-${bar(t('Enregistrer', 'Save'), f.id && all ? `<button type="button" class="plain" id="rm" style="margin-left:auto">${t('Retirer de l’arbre', 'Remove person')}</button>` : '')}</form>`, f.id ? '' : '#f-name')
+${bar(t('Enregistrer', 'Save'), f.id && all && canGrow(f.id) ? `<button type="button" class="plain" id="rm" style="margin-left:auto">${t('Retirer de l’arbre', 'Remove person')}</button>` : '')}</form>`, f.id ? '' : '#f-name')
   thumbs()
   sync()
 }
@@ -574,7 +650,10 @@ async function savePerson() {
         f.keep = [v.photo, ...v.photos] // saved now, even if the next step fails
       }
     } else if (f.rel === 'child') await patch(id, { parents: two([...F.parents(id), f.of, co]) })
-    else if (f.rel === 'partner') await patch(id, { partners: [...arr(people[id].partners), f.of] })
+    else if (f.rel === 'partner') {
+      const [on, who] = canEditPerson(id) ? [id, f.of] : [f.of, id] // a link on either side is enough
+      await patch(on, { partners: [...arr(people[on].partners), who] })
+    } else if (f.sex && !people[id].sex && canEditPerson(id)) await patch(id, { sex: f.sex })
     if (f.rel === 'parent') await patch(f.of, { parents: two([...F.parents(f.of), id]) })
   }
   if (f.self) await saveMe(id)
@@ -647,18 +726,28 @@ const nameForm = (id, title, value = '') => {
   form = null
   dialog(`<form id="${id}"><h2>${title}</h2><label>${t('Nom de famille', 'Family name')}<input id="f-tree" maxlength="60" required placeholder="${t('Famille Mensah', 'The Mensah family')}" value="${esc(value)}"></label>${bar(t('Enregistrer', 'Save'))}</form>`, '#f-tree')
 }
-const ROLE = () => ({ owner: t('Propriétaire', 'Owner'), editor: t('Peut modifier', 'Can edit'), viewer: t('Modifie son profil', 'Can edit own profile') })
+const ROLE = () => ({ owner: t('Propriétaire', 'Owner'), editor: t('Peut modifier', 'Can edit'), viewer: t('Son profil et ses proches', 'Own profile and relatives') })
 async function account() {
   form = null
   const owner = tree?.role === 'owner'
   dialog(`<form id="acf"><h2>${esc(tree?.name || t('Votre compte', 'Your account'))}</h2>
-${tree ? `${owner ? `<div><h3>${t('Inviter la famille', 'Invite the family')}</h3><p class="hint" style="margin:0 0 8px">${t('Envoyez ce lien par WhatsApp ou SMS. Pendant 30 jours, toute personne qui l’a peut regarder l’arbre sans compte. En se connectant, elle peut réclamer son profil et le modifier ; avec le premier lien, elle peut aussi modifier toute la famille.', 'Send a link by WhatsApp or text. For 30 days, anyone who has it can look at the tree without an account. Once signed in, they can claim and edit their own profile; with the first link, they can edit the whole family too.')}</p><div class="row"><button type="button" class="go" data-inv="editor">${t('Lien pour tout modifier', 'Link to edit everyone')}</button><button type="button" data-inv="viewer">${t('Lien pour son profil', 'Link for own profile')}</button></div><div id="inv" style="margin-top:10px"></div></div>` : ''}
-<div><h3>${t('Membres', 'Members')}</h3><div id="mem">${t('Un instant.', 'One moment.')}</div></div>` : ''}
+${tree ? `${owner ? `<div><h3>${t('Inviter la famille', 'Invite the family')}</h3><p class="hint" style="margin:0 0 8px">${t('Envoyez ce lien par WhatsApp ou SMS. Pendant 30 jours, toute personne qui l’a peut regarder l’arbre sans compte. En se connectant, elle peut réclamer son profil, le modifier et ajouter ses proches ; avec le premier lien, elle peut aussi modifier toute la famille.', 'Send a link by WhatsApp or text. For 30 days, anyone who has it can look at the tree without an account. Once signed in, they can claim their profile, edit it and add relatives; with the first link, they can edit the whole family too.')}</p><div class="row"><button type="button" class="go" data-inv="editor">${t('Lien pour tout modifier', 'Link to edit everyone')}</button><button type="button" data-inv="viewer">${t('Lien pour son profil', 'Link for own profile')}</button></div><div id="inv" style="margin-top:10px"></div></div>` : ''}
+${added ? `<p class="hint" style="margin:0">${t('Pour inviter une seule personne, ouvrez son profil dans l’arbre et touchez « Partager son profil ».', 'To invite just one person, open their profile in the tree and tap “Share their profile”.')}</p>` : ''}<div><h3>${t('Membres', 'Members')}</h3><div id="mem">${t('Un instant.', 'One moment.')}</div></div>` : ''}
 <div class="row">${owner ? `<button type="button" id="ren">${t('Renommer l’arbre', 'Rename tree')}</button>` : ''}<button type="button" id="new">${t('Nouvel arbre', 'New tree')}</button><button type="button" id="out">${t('Se déconnecter', 'Sign out')}</button></div>
 <p class="hint" style="margin:0">${t('Connecté(e) avec', 'Signed in as')} ${esc(user.email)}. ${t('Pour supprimer votre compte, ouvrez votre profil sur', 'To delete your account, open your profile on')} <a href="https://ouimoove.app" style="color:inherit">ouimoove.app</a>.</p>
 <p class="err" id="fe" role="alert" hidden></p>
 <div class="bar"><button type="button" id="cancel" class="go">${t('Fermer', 'Close')}</button>${tree ? `<button type="button" class="plain" id="${owner ? 'kill' : 'leave'}" style="margin-left:auto">${owner ? t('Supprimer l’arbre', 'Delete tree') : t('Quitter cet arbre', 'Leave this tree')}</button>` : ''}</div></form>`)
   if (tree) await drawMembers()
+}
+const linkBox = (url, msg) => `<div class="link"><input id="lnk" readonly value="${esc(url)}" aria-label="${t('Lien d’invitation', 'Invitation link')}"><button type="button" id="copy">${t('Copier', 'Copy')}</button></div><p style="margin:8px 0 0"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="color:var(--hot);font-weight:600">${t('Envoyer sur WhatsApp', 'Send on WhatsApp')}</a></p>`
+async function shareProfile(id) {
+  form = null
+  const who = shown(people[id])
+  dialog(`<form id="ok"><h2>${esc(t(`Le profil de ${who}`, `${who}’s profile`))}</h2><p style="margin:0">${esc(t(`Envoyez ce lien à ${who} seulement : la première personne qui l’ouvre et crée son compte reçoit ce profil.`, `Send this link only to ${who}: the first person who opens it and signs up gets this profile.`))}</p><div id="inv">${t('Un instant.', 'One moment.')}</div><p class="hint" style="margin:0">${t('Le lien marche une fois, pendant 30 jours. D’ici là, il montre l’arbre sans téléphone ni email. En créer un autre annule celui-ci.', 'The link works once, within 30 days. Until then it shows the tree without phone numbers or emails. Making another cancels this one.')}</p><p class="err" id="fe" role="alert" hidden></p><div class="bar"><button class="go">${t('Fermer', 'Close')}</button></div></form>`)
+  try {
+    const url = `${HOME}?invite=${await api.shareProfile(tree.id, id)}`
+    if ($('#inv')) $('#inv').innerHTML = linkBox(url, t(`${who}, voici ton profil dans l’arbre de famille « ${tree.name} » sur Ati. Crée ton compte pour le compléter et ajouter ta famille : ${url}`, `${who}, here’s your profile in our family tree “${tree.name}” on Ati. Create your account to fill it in and add your family: ${url}`))
+  } catch (e) { if (!e?.ati) console.error('ati', e); if ($('#inv')) $('#inv').textContent = ''; fail(why(e)) }
 }
 async function drawMembers() {
   const id = tree.id
@@ -697,6 +786,7 @@ async function openTree(next) {
   query = ''
   signed = {}
   claims = null
+  added = null
   later = false
   setPeople({})
   if (next?.role !== 'guest') store.set('ati_tree', next?.id || null)
@@ -728,9 +818,9 @@ async function reload() {
     p = (await api.viewTree(invite?.token))?.people
     if (!p) { forget(); await openTree(null); toast(why('ati_bad_invite')); return }
   } else {
-    const got = await Promise.all([api.loadPeople(id), api.claims(id).catch(() => null)])
+    const got = await Promise.all([api.loadPeople(id), api.claims(id).catch(() => null), api.mine(id).catch(() => null)])
     p = got[0]
-    if (tree === seen) keepClaims(got[1])
+    if (tree === seen) { keepClaims(got[1]); added = got[2] && new Set(got[2]) }
   }
   if (tree !== seen || demo) return
   setPeople(p)
@@ -760,11 +850,11 @@ const CLICK = {
   demo: () => { demo = { me: EXAMPLE_ME }; sel = null; fitted = false; setPeople(example(t)); render() },
 }
 $('#emptyB').onclick = (e) => CLICK[e.target.closest('button')?.id]?.()
-$('#note button').onclick = () => { if (demo) leaveExample(); else if (guest()) authForm('in'); else { later = true; render() } }
+$('#note button').onclick = () => { if (demo) leaveExample(); else if (guest()) authForm(tree.person ? 'up' : 'in'); else { later = true; render() } }
 $('#acct').onclick = account
 $('#lang').onclick = () => {
   setLang(lang === 'en' ? 'fr' : 'en')
-  $('#list>div').innerHTML = ''
+  clearList()
   if (demo) setPeople(example(t))
   render()
 }
@@ -905,7 +995,7 @@ dlg.addEventListener('click', (e) => {
       const url = `${HOME}?invite=${await api.createInvite(tree.id, d.inv)}`
       if (!$('#inv')) return
       const msg = t(`Rejoins l’arbre de famille « ${tree.name} » sur Ati : ${url}`, `Join our family tree “${tree.name}” on Ati: ${url}`)
-      $('#inv').innerHTML = `<div class="link"><input id="lnk" readonly value="${esc(url)}" aria-label="${t('Lien d’invitation', 'Invitation link')}"><button type="button" id="copy">${t('Copier', 'Copy')}</button></div><p style="margin:8px 0 0"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="color:var(--hot);font-weight:600">${t('Envoyer sur WhatsApp', 'Send on WhatsApp')}</a></p><p class="hint" style="margin:8px 0 0">${t('Un nouveau lien du même type remplace l’ancien.', 'Making a new link of the same kind replaces the old one.')}</p>`
+      $('#inv').innerHTML = `${linkBox(url, msg)}<p class="hint" style="margin:8px 0 0">${t('Un nouveau lien du même type remplace l’ancien.', 'Making a new link of the same kind replaces the old one.')}</p>`
     })
   }
   if (b.id === 'copy') navigator.clipboard.writeText($('#lnk').value).then(() => toast(t('Lien copié', 'Link copied')), () => $('#lnk').select())
@@ -916,12 +1006,13 @@ $('#panel').addEventListener('click', (e) => {
   if (!b) return
   const d = b.dataset
   if (b.id === 'close') close()
-  if (d.new) edit({ rel: d.new, of: sel })
+  if (d.new) edit({ rel: d.new, of: sel, sex: d.sex })
+  if (d.do === 'share') shareProfile(sel)
   if (d.pic) { $('#big').innerHTML = `<img src="${esc(src(d.pic))}" alt=""><button>${t('Fermer', 'Close')}</button>`; $('#big').showModal() }
   if (d.do === 'edit') edit({ id: sel })
   if (d.do === 'show') { window.history.replaceState(null, '', '#arbre'); const id = sel; route(); centre(id) }
   if (d.do === 'free') busy(b, async () => { await api.release(tree.id, sel); await loadClaims(); render(); toast(t('Profil libéré', 'Profile released')) })
-  if (d.do === 'me' && guest()) { store.set('ati_claim', sel); authForm('up') } // claimed right after signing in
+  if (d.do === 'me' && guest()) { if (!tree.person) store.set('ati_claim', sel); authForm('up') } // claimed right after signing in
   else if (d.do === 'me') {
     const on = sel !== me()
     busy(b, async () => { await saveMe(on ? sel : null); render(); if (on) toast(canEdit() ? t('Chaque profil montre maintenant son lien avec vous', 'Every profile now shows how they’re related to you') : t('C’est votre profil : vous pouvez le modifier', 'This is your profile: you can edit it now')) })
@@ -1001,10 +1092,10 @@ function forget() { invite = null; store.set('ati_invite', null) }
     ready = true
     if (event === 'SIGNED_IN' && dlg.open && $('#af') && $('#af').dataset.mode !== 'reset') dlg.close()
     trees = null
-    if (u && (demo || guest())) { demo = null; tree = null; loaded = false; sel = null; claims = null; signed = {}; setPeople({}) }
+    if (u && (demo || guest())) { demo = null; tree = null; loaded = false; sel = null; claims = null; added = null; signed = {}; setPeople({}) }
     if (!u && invite && !demo) {
       const r = await api.viewTree(invite.token).catch(() => null)
-      if (!user && r) { await openTree({ id: r.id, name: r.name, role: 'guest', me: null }).catch(() => { failed = true; render() }); return }
+      if (!user && r) { await openTree({ id: r.id, name: r.name, role: 'guest', me: null, person: r.person || null }).catch(() => { failed = true; render() }); if (guest() && r.person) open(r.person); return }
     }
     if (!u) { if (!demo) { await openTree(null); setPeople({}); render() } else { unwatch?.(); unwatch = null; tree = null } return }
     render()
@@ -1016,7 +1107,10 @@ function forget() { invite = null; store.set('ati_invite', null) }
     await start(want)
     const mine = store.get('ati_claim') // chosen before signing in
     store.set('ati_claim', null)
-    if (want && mine && claims && !me() && F.has(mine)) {
+    if (want && me() && F.has(me())) { // the link was for this person's own profile
+      open(me())
+      toast(added ? t('Voici votre profil. Complétez-le et ajoutez votre famille.', 'This is your profile. Fill it in and add your family.') : t('Bienvenue dans l’arbre', 'Welcome to the tree'))
+    } else if (want && mine && claims && !me() && F.has(mine)) {
       try { await saveMe(mine); open(mine); toast(t('C’est votre profil : vous pouvez le modifier', 'This is your profile: you can edit it now')) } catch (e) { toast(why(e)) }
     }
   })

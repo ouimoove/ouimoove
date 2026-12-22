@@ -7,10 +7,10 @@ const F = family(people)
 
 describe('Ati relationships', () => {
   const cases = [
-    ['cc01', 'Your parent', 'Votre parent'], ['aa01', 'Your grandparent', 'Votre grand-parent'],
-    ['dd02', 'Your sibling', 'Votre frère ou sœur'], ['ee01', 'Your child', 'Votre enfant'],
-    ['cc03', 'Your aunt or uncle', 'Votre oncle ou tante'], ['dd03', 'Your 1st cousin', 'Votre cousin(e) germain(e)'],
-    ['dd04', 'Your partner', 'Votre partenaire'], ['cc04', 'Partner of your aunt or uncle', 'Partenaire de votre oncle ou tante'],
+    ['cc01', 'Your dad', 'Votre père'], ['aa01', 'Your grandmother', 'Votre grand-mère'],
+    ['dd02', 'Your brother', 'Votre frère'], ['ee01', 'Your daughter', 'Votre fille'],
+    ['cc03', 'Your aunt', 'Votre tante'], ['dd03', 'Your 1st cousin', 'Votre cousin germain'],
+    ['dd04', 'Your partner', 'Votre partenaire'], ['cc04', 'Partner of your aunt', 'Partenaire de votre tante'],
   ]
   it.each(cases)('%s is %s', (id, en, fr) => {
     expect(F.relation('dd01', id, 'en')).toBe(en)
@@ -18,9 +18,15 @@ describe('Ati relationships', () => {
   })
   it('handles removed cousins, nieces and strangers', () => {
     expect(F.relation('ee01', 'dd03', 'en')).toBe('Your 1st cousin once removed')
-    expect(F.relation('dd02', 'ee01', 'en')).toBe('Your niece or nephew')
-    expect(F.relation('dd03', 'ee01', 'fr')).toBe('Votre cousin(e) germain(e) (1 génération d’écart)')
+    expect(F.relation('dd02', 'ee01', 'en')).toBe('Your niece')
+    expect(F.relation('dd03', 'ee01', 'fr')).toBe('Votre cousine germaine (1 génération d’écart)')
     expect(F.relation('dd03', 'bb01', 'en')).toBe('')
+  })
+  it('stays neutral when it was not said', () => {
+    const G = family({ a: { name: 'A', parents: ['b'] }, b: { name: 'B', parents: ['c'] }, c: { name: 'C' }, d: { name: 'D', parents: ['c'] } })
+    expect(G.relation('a', 'b', 'en')).toBe('Your parent')
+    expect(G.relation('a', 'd', 'fr')).toBe('Votre oncle ou tante')
+    expect(G.relation('c', 'a', 'fr')).toBe('Votre petit-enfant')
   })
   it('ignores links to people who were removed', () => {
     const { cc01: _, ...rest } = people

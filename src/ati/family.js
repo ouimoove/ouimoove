@@ -6,14 +6,16 @@ export const arr = (v) => (Array.isArray(v) ? v : [])
 const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')
 const rep = (n, w) => w.repeat(Math.max(0, n))
 
+// s is 'f', 'm' or '' (not said) for the person being described.
+const by = (s, f, m, either) => (s === 'f' ? f : s === 'm' ? m : either)
 const WORDS = {
   en: {
-    up: (n) => (n === 1 ? 'parent' : rep(n - 2, 'great-') + 'grandparent'),
-    down: (n) => (n === 1 ? 'child' : rep(n - 2, 'great-') + 'grandchild'),
-    sibling: () => 'sibling',
-    half: () => 'half-sibling',
-    aunt: (n) => `${rep(n - 1, 'great-')}aunt or ${rep(n - 1, 'great-')}uncle`,
-    niece: (n) => `${rep(n - 1, 'great-')}niece or ${rep(n - 1, 'great-')}nephew`,
+    up: (n, s) => (n === 1 ? by(s, 'mom', 'dad', 'parent') : rep(n - 2, 'great-') + by(s, 'grandmother', 'grandfather', 'grandparent')),
+    down: (n, s) => (n === 1 ? by(s, 'daughter', 'son', 'child') : rep(n - 2, 'great-') + by(s, 'granddaughter', 'grandson', 'grandchild')),
+    sibling: (s) => by(s, 'sister', 'brother', 'sibling'),
+    half: (s) => by(s, 'half-sister', 'half-brother', 'half-sibling'),
+    aunt: (n, s) => { const g = rep(n - 1, 'great-'); return by(s, `${g}aunt`, `${g}uncle`, `${g}aunt or ${g}uncle`) },
+    niece: (n, s) => { const g = rep(n - 1, 'great-'); return by(s, `${g}niece`, `${g}nephew`, `${g}niece or ${g}nephew`) },
     cousin: (d, m) => `${nth(d)} cousin${m ? (m === 1 ? ' once removed' : m === 2 ? ' twice removed' : ` ${m} times removed`) : ''}`,
     your: (w) => `Your ${w}`,
     partner: 'Your partner',
@@ -21,13 +23,22 @@ const WORDS = {
     viaTheirs: (w) => `Partner of your ${w}`,
   },
   fr: {
-    up: (n) => (n === 1 ? 'parent' : rep(n - 2, 'arrière-') + 'grand-parent'),
-    down: (n) => (n === 1 ? 'enfant' : rep(n - 2, 'arrière-') + 'petit-enfant'),
-    sibling: () => 'frère ou sœur',
-    half: () => 'demi-frère ou demi-sœur',
-    aunt: (n) => (n === 1 ? 'oncle ou tante' : `${rep(n - 2, 'arrière-')}grand-oncle ou ${rep(n - 2, 'arrière-')}grand-tante`),
-    niece: (n) => (n === 1 ? 'neveu ou nièce' : `${rep(n - 2, 'arrière-')}petit-neveu ou ${rep(n - 2, 'arrière-')}petite-nièce`),
-    cousin: (d, m) => (d === 1 ? 'cousin(e) germain(e)' : d === 2 ? 'cousin(e) issu(e) de germain' : `cousin(e) au ${d}e degré`)
+    up: (n, s) => (n === 1 ? by(s, 'mère', 'père', 'parent') : rep(n - 2, 'arrière-') + by(s, 'grand-mère', 'grand-père', 'grand-parent')),
+    down: (n, s) => (n === 1 ? by(s, 'fille', 'fils', 'enfant') : rep(n - 2, 'arrière-') + by(s, 'petite-fille', 'petit-fils', 'petit-enfant')),
+    sibling: (s) => by(s, 'sœur', 'frère', 'frère ou sœur'),
+    half: (s) => by(s, 'demi-sœur', 'demi-frère', 'demi-frère ou demi-sœur'),
+    aunt: (n, s) => {
+      if (n === 1) return by(s, 'tante', 'oncle', 'oncle ou tante')
+      const g = rep(n - 2, 'arrière-')
+      return by(s, `${g}grand-tante`, `${g}grand-oncle`, `${g}grand-oncle ou ${g}grand-tante`)
+    },
+    niece: (n, s) => {
+      if (n === 1) return by(s, 'nièce', 'neveu', 'neveu ou nièce')
+      const g = rep(n - 2, 'arrière-')
+      return by(s, `${g}petite-nièce`, `${g}petit-neveu`, `${g}petit-neveu ou ${g}petite-nièce`)
+    },
+    cousin: (d, m, s) => (d === 1 ? by(s, 'cousine germaine', 'cousin germain', 'cousin(e) germain(e)')
+      : by(s, 'cousine', 'cousin', 'cousin(e)') + (d === 2 ? by(s, ' issue', ' issu', ' issu(e)') + ' de germain' : ` au ${d}e degré`))
       + (m ? ` (${m} génération${m > 1 ? 's' : ''} d’écart)` : ''),
     your: (w) => `Votre ${w}`,
     partner: 'Votre partenaire',
@@ -75,16 +86,17 @@ export function family(people) {
     if (!best) return ''
     const [x, y] = best
     const w = WORDS[lang]
-    if (!y) return w.up(x)
-    if (!x) return w.down(y)
+    const s = people[b].sex
+    if (!y) return w.up(x, s)
+    if (!x) return w.down(y, s)
     if (x === 1 && y === 1) {
       const p = parents(a)
       const q = parents(b)
-      return p.length > 1 && q.length > 1 && p.filter((z) => q.includes(z)).length === 1 ? w.half() : w.sibling()
+      return p.length > 1 && q.length > 1 && p.filter((z) => q.includes(z)).length === 1 ? w.half(s) : w.sibling(s)
     }
-    if (y === 1) return w.aunt(x - 1)
-    if (x === 1) return w.niece(y - 1)
-    return w.cousin(Math.min(x, y) - 1, Math.abs(x - y))
+    if (y === 1) return w.aunt(x - 1, s)
+    if (x === 1) return w.niece(y - 1, s)
+    return w.cousin(Math.min(x, y) - 1, Math.abs(x - y), s)
   }
 
   // What `other` is to `me`, as a full phrase, or '' when unrelated.

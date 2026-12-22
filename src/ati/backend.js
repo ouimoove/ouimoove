@@ -91,6 +91,9 @@ export const createInvite = (tree, role) => rpc('ati_create_invite', { p_tree: t
 export const inviteInfo = async (token) => (await rpc('ati_invite_info', { p_token: token }))[0] || null
 // { id, name, role, people } for whoever holds the link, or null. Read only.
 export const viewTree = (token) => rpc('ati_view_tree', { p_token: token })
+// People this account added, and a link meant for one person's profile.
+export const mine = (tree) => rpc('ati_mine', { p_tree: tree })
+export const shareProfile = (tree, person) => rpc('ati_share_profile', { p_tree: tree, p_person: person })
 export const claims = (tree) => rpc('ati_claims', { p_tree: tree })
 export const release = (tree, person) => rpc('ati_release', { p_tree: tree, p_person: person })
 export const acceptInvite = (token) => rpc('ati_accept_invite', { p_token: token })
