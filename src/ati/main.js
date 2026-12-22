@@ -106,7 +106,7 @@ function drawTree() {
   if (!ids.length) { stage.innerHTML = ''; map = null; return }
   map = layout(people, F)
   const { pos, unions } = map
-  const A = 42
+  const A = 84 // middle of the photo
   let br = ''
   let lf = ''
   const leaf = (x, y, r) => `<path d="M0 0q9-10 20 0q-11 10-20 0" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r})"/>`
@@ -114,12 +114,12 @@ function drawTree() {
     if (a > b) continue
     const p = pos[a]
     const q = pos[b]
-    br += `<path d="M${p.x} ${p.y + A}${p.y === q.y && Math.abs(p.x - q.x) <= 151 ? `L${q.x} ${q.y + A}` : `Q${(p.x + q.x) / 2} ${Math.min(p.y, q.y) - 46} ${q.x} ${q.y + A}`}" stroke-width="7"/>`
+    br += `<path d="M${p.x} ${p.y + A}${p.y === q.y && Math.abs(p.x - q.x) <= 209 ? `L${q.x} ${q.y + A}` : `Q${(p.x + q.x) / 2} ${Math.min(p.y, q.y) - 46} ${q.x} ${q.y + A}`}" stroke-width="7"/>`
   }
   for (const u of unions) {
     const pp = u.parents.map((i) => pos[i])
     const x = pp.reduce((s, p) => s + p.x, 0) / pp.length
-    const y = Math.max(...pp.map((p) => p.y)) + (pp.length > 1 ? A : 132)
+    const y = Math.max(...pp.map((p) => p.y)) + (pp.length > 1 ? A : 236)
     for (const c of u.kids) {
       const q = pos[c]
       const m = (q.y - y) * 0.62 - (pp.length > 1 ? 0 : 40)
@@ -132,9 +132,8 @@ function drawTree() {
       }
     }
   }
-  const blob = (r, dx, dy) => ids.map((i) => `<circle cx="${pos[i].x + dx}" cy="${pos[i].y + 66 + dy}" r="${r}"/>`).join('')
   const mine = me()
-  stage.innerHTML = `<svg width="1" height="1" aria-hidden="true"><g fill="var(--leaf2)">${blob(112, 8, 14)}</g><g fill="var(--leaf)">${blob(110, 0, 0)}</g><g fill="none" stroke="var(--wood)" stroke-linecap="round">${br}</g><g fill="var(--sprig)">${lf}</g></svg>${
+  stage.innerHTML = `<svg width="1" height="1" aria-hidden="true"><g fill="none" stroke="var(--wood)" stroke-linecap="round">${br}</g><g fill="var(--sprig)">${lf}</g></svg>${
     ids.sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x).map((i) => `<button class="node${people[i].gone ? ' gone' : ''}${i === sel ? ' sel' : ''}" data-open="${esc(i)}" style="left:${pos[i].x}px;top:${pos[i].y}px">${face(people[i])}<b>${esc(shown(people[i]))}</b><small>${esc([i === mine ? t('Vous', 'You') : '', years(people[i])].filter(Boolean).join(', '))}</small></button>`).join('')}`
   if (!fitted && view === 'arbre') { fit(false); fitted = true }
 }
@@ -154,10 +153,10 @@ function fit(ease = true) {
   const r = room()
   fitW = r.w
   const lim = (f, k) => v.reduce((m, p) => f(m, p[k]), v[0][k])
-  const x0 = lim(Math.min, 'x') - 125
-  const x1 = lim(Math.max, 'x') + 125
+  const x0 = lim(Math.min, 'x') - 110
+  const x1 = lim(Math.max, 'x') + 110
   const y0 = lim(Math.min, 'y') - 60
-  const y1 = lim(Math.max, 'y') + 195
+  const y1 = lim(Math.max, 'y') + 250
   cam.k = Math.max(0.12, Math.min(1.25, r.w / (x1 - x0), (r.h - 64) / (y1 - y0)))
   cam.x = (r.w - (x0 + x1) * cam.k) / 2
   cam.y = (r.h - 64 - (y0 + y1) * cam.k) / 2 + 4
@@ -169,7 +168,7 @@ function centre(id) {
   const r = room()
   cam.k = Math.max(cam.k, 0.75)
   cam.x = r.w / 2 - p.x * cam.k
-  cam.y = r.h / 2 - (p.y + 55) * cam.k
+  cam.y = r.h / 2 - (p.y + 120) * cam.k
   move(true)
 }
 function zoom(f, x, y) {

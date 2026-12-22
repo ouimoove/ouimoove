@@ -28,12 +28,13 @@ main{flex:1;position:relative;min-height:0;display:flex}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0}
 #stage.ease{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #stage svg{position:absolute;overflow:visible;pointer-events:none}
-.node{position:absolute;width:128px;margin-left:-64px;min-height:0;padding:0;background:none;border-radius:16px;font-weight:400;text-align:center;line-height:1.15}
+.node{position:absolute;width:176px;margin-left:-88px;min-height:0;padding:0;background:none;border-radius:16px;font-weight:400;text-align:center;line-height:1.15}
 .face{display:grid;place-items:center;border-radius:50%;overflow:hidden;color:#fff;font:700 28px Gabarito,sans-serif;flex:none;width:var(--s,48px);height:var(--s,48px);font-size:calc(var(--s,48px)*.36)}
 .face img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
-.node .face{--s:84px;margin:0 auto 6px;border:4px solid var(--card)}
-.node b{display:block;font:700 16px/1.1 Gabarito,sans-serif;overflow-wrap:anywhere}
-.node small{font-size:13px}
+.node .face{--s:168px;margin:0 auto 8px;border:6px solid var(--leaf);box-shadow:6px 10px 0 var(--leaf2)}
+.node b,.node small{display:block;width:fit-content;max-width:160px;margin:0 auto;padding:0 6px;border-radius:8px;background:var(--bg)}
+.node b{font:700 19px/1.15 Gabarito,sans-serif;overflow-wrap:anywhere}
+.node small{font-size:15px}
 .node.gone .face{filter:grayscale(1);border-color:var(--leaf2)}
 .node.sel .face{border-color:var(--hot);box-shadow:0 0 0 4px var(--hot)}
 .node.me small::before{content:"You, "}

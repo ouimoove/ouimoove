@@ -119,9 +119,9 @@ const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length
 // Rows are generations; couples sit side by side as one block; blocks are
 // pulled towards their parents and children until the rows settle.
 export function layout(people, F = family(people)) {
-  const W = 150
+  const W = 208
   const GAP = 36
-  const H = 250
+  const H = 310
   const ids = Object.keys(people).sort(F.byBirth)
   if (!ids.length) return { pos: {}, unions: [], F }
 
