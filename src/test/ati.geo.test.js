@@ -19,6 +19,10 @@ describe('Ati places', () => {
     expect(find('Chez maman')).toBeNull()
     expect(find('')).toBeNull()
   })
+  it('reads a file saved with Windows line endings', () => {
+    const crlf = readCities('#US|37|-92\r\nParis|33.66|-95.56|25|TX\r\n')
+    expect(crlf('Paris, TX')).toMatchObject({ cc: 'US', exact: true })
+  })
   it('lines up with the drawn map', () => { // values from d3-geo, which drew it
     expect(project(6.13, 1.22)[0]).toBeCloseTo(1006.766, 2)
     expect(project(-33.87, 151.2)[1]).toBeCloseTo(718.487, 2)

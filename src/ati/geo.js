@@ -21,7 +21,7 @@ export function readCities(text) {
   const middle = {} // country → where most of its people live
   const states = {} // US state → its largest city
   let cc = ''
-  for (const line of text.split('\n')) {
+  for (const line of text.split(/\r?\n/)) {
     if (!line) continue
     const f = line.split('|')
     if (line[0] === '#') { cc = f[0].slice(1); middle[cc] = [+f[1], +f[2]]; continue }
@@ -88,5 +88,5 @@ export const loadGeo = () => (ready ??= Promise.all(['/ati/cities.txt', '/ati/wo
   const r = await fetch(u)
   if (!r.ok) throw new Error(`map ${r.status}`)
   return r.text()
-})).then(([c, w]) => { const [land, borders] = w.split('\n'); return { find: readCities(c), land, borders } })
+})).then(([c, w]) => { const [land, borders] = w.split(/\r?\n/); return { find: readCities(c), land, borders } })
   .catch((e) => { ready = null; throw e }))
