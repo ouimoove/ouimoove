@@ -2,7 +2,30 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "redirects": [
+    {
+      "source": "/ati",
+      "has": [
+        {
+          "type": "host",
+          "value": "ouimoove.app"
+        }
+      ],
+      "destination": "https://ati.ouimoove.app/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "ati.ouimoove.app"
+        }
+      ],
+      "destination": "/ati/index.html"
+    },
     {
       "source": "/e/:id",
       "destination": "/api/og?id=:id"

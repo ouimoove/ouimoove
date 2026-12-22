@@ -189,7 +189,7 @@ export function Hero({
         </div>
       </div>
 
-      {/* ── Two quiet entry points: organizers and weddings ── */}
+      {/* ── Quiet entry points: organizers, weddings, family trees ── */}
       <div className={[styles.tiles, styles.rise].join(' ')} style={{ '--i': 5 }}>
         <div className={styles.tile} {...clickable(onCreateEvent)}>
           <span className={styles.tileIcon}><Icon name="mic" /></span>
@@ -209,6 +209,14 @@ export function Hero({
             <span className={styles.tileGo}><Icon name="arrow" /></span>
           </div>
         )}
+        <a className={styles.tile} href="https://ati.ouimoove.app/" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <span className={styles.tileIcon}><Icon name="users" /></span>
+          <span className={styles.tileText}>
+            <strong>Ati, l’arbre de votre famille</strong>
+            <small>Photos, histoires et anniversaires des vôtres, en privé.</small>
+          </span>
+          <span className={styles.tileGo}><Icon name="arrow" /></span>
+        </a>
       </div>
     </section>
   )
