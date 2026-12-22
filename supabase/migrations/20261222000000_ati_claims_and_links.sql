@@ -110,3 +110,9 @@ drop policy if exists ati_photos_delete on storage.objects;
 create policy ati_photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'ati-photos' and (public.ati_path_role(name) in ('owner', 'editor')
     or (public.ati_path_claimed(name) and owner_id = (select auth.uid())::text)));
+
+-- ── 4. Tell the API, and show that it worked ────────────────────────
+notify pgrst, 'reload schema';
+select 'ATI SCRIPT 2 IS ON' as result, count(*) as functions_found_should_be_7
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname = 'public' and p.proname in ('ati_set_me', 'ati_claims', 'ati_release', 'ati_patch_person', 'ati_view_tree', 'ati_link_photo', 'ati_path_claimed');
