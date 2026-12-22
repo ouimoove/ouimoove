@@ -36,9 +36,15 @@ let fitted = false
 let form = null
 let query = ''
 let unwatch = null
+let claims = null // person id → { user_id, name }; null when unknown
+let later = false // the "claim your profile" reminder was put away
 let signed = {} // photo path → { url, at }
 
-const canEdit = () => !!demo || (loaded && !!tree && tree.role !== 'viewer')
+const guest = () => !demo && tree?.role === 'guest' // looking through a link, no account
+const canEdit = () => !!demo || (loaded && !!tree && (tree.role === 'owner' || tree.role === 'editor'))
+// Everyone signed in may edit the profile they claimed.
+const canEditPerson = (id) => canEdit() || (loaded && !!claims && !!id && id === me())
+const claimedBy = (id) => (!demo && claims?.[id] && claims[id].user_id !== user?.id ? claims[id] : null)
 const me = () => (demo ? demo.me : tree?.me) || null
 const setPeople = (p) => { people = p; F = family(p) }
 const shown = (p) => p.nick || p.name
@@ -67,7 +73,7 @@ async function signPhotos() {
   signing = true
   const at = tree.id
   try {
-    const urls = await api.photoUrls(need)
+    const urls = await api.photoUrls(need, guest() ? invite?.token : undefined)
     need.forEach((id) => { signed[id] = { url: urls[id] || '', at: now } })
     if (tree?.id === at && !demo) render()
   } catch (e) { console.error('ati photos', e) } finally { signing = false }
@@ -220,6 +226,8 @@ function drawPanel() {
   const mine = me()
   const rel = F.relation(mine, sel, lang)
   const ed = canEdit()
+  const other = claimedBy(sel)
+  const free = !p.gone && !other
   const fam = [
     ...F.parents(sel).map((i) => [i, 'Parent']),
     ...F.partners(sel).map((i) => [i, t('Partenaire', 'Partner')]),
@@ -235,7 +243,7 @@ function drawPanel() {
   const pics = arr(p.photos).filter(src)
   const top = b.scrollTop
   b.innerHTML = `<div class="top"><button class="x" id="close" aria-label="${t('Fermer', 'Close')}">✕</button>${face(p)}<h2>${esc(shown(p))}</h2><p>${esc(years(p))}</p>${sel === mine ? `<p class="rel">${t('C’est vous', 'This is you')}</p>` : rel ? `<p class="rel">${esc(rel)}</p>` : ''}</div>
-<section class="row">${ed ? `<button class="go" data-do="edit">${t('Modifier', 'Edit')}</button>` : ''}${view !== 'arbre' ? `<button data-do="show">${t('Voir dans l’arbre', 'Show in tree')}</button>` : ''}<button data-do="me">${sel === mine ? t('Ce n’est pas moi', 'Not me') : t('C’est moi', 'This is me')}</button></section>
+<section class="row">${canEditPerson(sel) ? `<button class="go" data-do="edit">${sel === mine && !ed ? t('Modifier mon profil', 'Edit my profile') : t('Modifier', 'Edit')}</button>` : ''}${view !== 'arbre' ? `<button data-do="show">${t('Voir dans l’arbre', 'Show in tree')}</button>` : ''}${sel === mine || free ? `<button data-do="me"${sel !== mine && !ed ? ' class="go"' : ''}>${sel === mine ? t('Ce n’est pas moi', 'Not me') : t('C’est moi', 'This is me')}</button>` : ''}${other && tree.role === 'owner' ? `<button data-do="free">${t('Libérer ce profil', 'Release this profile')}</button>` : ''}${other ? `<p class="hint" style="margin:0;width:100%">${esc(other.name ? t(`Profil de ${other.name}, qui a un compte.`, `Claimed by ${other.name}.`) : t('Ce profil a déjà un compte.', 'This profile is already claimed.'))}</p>` : ''}</section>
 ${facts.length ? `<section><dl>${facts.map((f) => `<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl></section>` : ''}
 ${p.story ? `<section><h3>${t('Son histoire', 'Story')}</h3><p>${esc(p.story)}</p></section>` : ''}
 ${arr(p.facts).length ? `<section><h3>${t('À savoir', 'Good to know')}</h3><ul class="facts">${arr(p.facts).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
@@ -291,7 +299,19 @@ function chrome() {
   $('#zin').setAttribute('aria-label', t('Agrandir', 'Zoom in'))
   $('#zout').setAttribute('aria-label', t('Réduire', 'Zoom out'))
   $('#panel').setAttribute('aria-label', t('Profil', 'Profile'))
-  $('#note').hidden = !demo
+  // One line under the header: example, visitor without an account, or a
+  // member who has not said who they are yet.
+  const ask = !demo && !!user && loaded && !!claims && !later && !me() && Object.keys(people).some((i) => !people[i].gone && !claims[i])
+  $('#note').hidden = !(demo || (guest() && loaded) || ask)
+  if (guest()) {
+    $('#note span').textContent = t('Vous pouvez regarder. Connectez-vous pour retrouver votre profil et le modifier.', 'You’re just looking. Sign in to claim your profile and edit it.')
+    $('#note button').textContent = t('Se connecter', 'Sign in')
+    $('#note button').hidden = false
+  } else if (ask) {
+    $('#note span').textContent = t('Trouvez-vous dans l’arbre et touchez « C’est moi » pour modifier votre profil.', 'Find yourself in the tree and tap “This is me” to edit your profile.')
+    $('#note button').textContent = t('Plus tard', 'Later')
+    $('#note button').hidden = false
+  }
   if (demo) {
     $('#note span').textContent = t('Famille inventée. Rien n’est enregistré ici.', 'Invented family. Nothing here is saved.')
     $('#note button').hidden = false
@@ -350,6 +370,7 @@ function why(e) {
   const m = String(e?.message || e || '')
   if (e?.ati) return m
   if (/ati_not_allowed|row-level security|permission denied/i.test(m)) return t('Vous pouvez regarder cet arbre mais pas le modifier. Demandez l’accès à son propriétaire.', 'You can look at this tree but not change it. Ask its owner for access.')
+  if (/ati_claimed/.test(m)) return t('Quelqu’un d’autre a déjà ce profil. Le propriétaire de l’arbre peut le libérer.', 'Someone else already has this profile. The tree’s owner can release it.')
   if (/ati_bad_invite/.test(m)) return t('Cette invitation n’est plus valable. Demandez un nouveau lien.', 'This invitation is no longer valid. Ask for a new link.')
   if (/ati_tree_full/.test(m)) return t('Cet arbre a atteint 3 000 personnes, le maximum.', 'This tree has reached its limit of 3,000 people.')
   if (/ati_too_many_trees/.test(m)) return t('Vous avez déjà 20 arbres, le maximum.', 'You already have 20 trees, the maximum.')
@@ -367,7 +388,7 @@ async function remove(id) { if (!demo) await api.deletePerson(tree.id, id); cons
 const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
 async function saveMe(id) {
   if (demo) demo.me = id
-  else { await api.setMe(tree.id, id); tree.me = id }
+  else { await api.setMe(tree.id, id); tree.me = id; await loadClaims() }
 }
 const dropPhotos = (ids) => { if (!demo) api.deletePhotos(ids.filter(own)).catch((e) => console.error('ati photos', e)) }
 
@@ -441,7 +462,8 @@ function edit(f) { // f: { id } to change someone, { rel, of } or { self } to ad
         sibling: t(`Ajouter un frère ou une sœur de ${shown(of)}`, `Add a sibling for ${shown(of)}`),
       }[f.rel] : t('Ajouter une personne', 'Add a person')
   const linked = (i) => arr(p.partners).includes(i) || arr(people[i].partners).includes(f.id)
-  const links = f.id ? [
+  const all = canEdit()
+  const links = f.id && all ? [
     ...F.parents(f.id).map((i) => [i, 'parent', 'parent']),
     ...F.partners(f.id).filter(linked).map((i) => [i, 'partner', t('partenaire', 'partner')]),
     ...F.kids(f.id).map((i) => [i, 'child', t('enfant', 'child')])] : []
@@ -465,12 +487,12 @@ ${co.length ? `<label>${t('Autre parent', 'Other parent')}<select id="f-co">${op
 <label>${t('À savoir', 'Fun facts')} <small>${t('(une chose par ligne)', '(one per line)')}</small><textarea id="f-facts" maxlength="3000" placeholder="${t('Fait le meilleur fufu de la famille', 'Makes the best fufu in the family')}">${esc(arr(p.facts).join('\n'))}</textarea></label>
 <label class="h">${t('Téléphone', 'Phone')}<input id="f-phone" maxlength="40" value="${v('phone')}"></label>
 <label class="h">Email<input id="f-email" type="email" maxlength="160" value="${v('email')}"></label>
-<label class="ck h"><input id="f-gone" type="checkbox"${p.gone ? ' checked' : ''}>${t('Est décédé(e)', 'Has passed away')}</label>
+<label class="ck h"${all ? '' : ' hidden'}><input id="f-gone" type="checkbox"${p.gone ? ' checked' : ''}>${t('Est décédé(e)', 'Has passed away')}</label>
 <label class="h" id="dyl">${t('Année du décès', 'Year of death')}<input id="f-dy" inputmode="numeric" pattern="[0-9]{4}" title="${t('Quatre chiffres, par exemple 2004', 'Four digits, like 2004')}" maxlength="4" value="${v('dy')}"></label>
 <div><label>${t('Autres photos', 'More photos')}<input id="f-more" type="file" accept="image/*" multiple></label><div class="pics" id="mp" style="margin-top:8px"></div></div>
-<p class="hint">${t('Tous les membres de cet arbre peuvent lire ces informations, téléphone et email compris.', 'Everyone in this tree can read all of this, phone and email included.')}</p></div>
+<p class="hint">${t('Tous les membres de cet arbre peuvent lire ces informations, téléphone et email compris.', 'Everyone in this tree can read all of this, phone and email included.')} ${t('Une personne qui a seulement le lien ne voit ni téléphone ni email.', 'People who only have the link see neither phone nor email.')}</p></div>
 ${links.length ? `<div><h3>${t('Liens', 'Connections')}</h3>${links.map(([i, k, label]) => `<div class="row" style="align-items:center">${esc(people[i].name)}, ${label}<button type="button" class="plain" data-cut="${esc(i)}" data-t="${k}">${t('Détacher', 'Disconnect')}</button></div>`).join('')}</div>` : ''}
-${bar(t('Enregistrer', 'Save'), f.id ? `<button type="button" class="plain" id="rm" style="margin-left:auto">${t('Retirer de l’arbre', 'Remove person')}</button>` : '')}</form>`, f.id ? '' : '#f-name')
+${bar(t('Enregistrer', 'Save'), f.id && all ? `<button type="button" class="plain" id="rm" style="margin-left:auto">${t('Retirer de l’arbre', 'Remove person')}</button>` : '')}</form>`, f.id ? '' : '#f-name')
   thumbs()
   sync()
 }
@@ -625,12 +647,12 @@ const nameForm = (id, title, value = '') => {
   form = null
   dialog(`<form id="${id}"><h2>${title}</h2><label>${t('Nom de famille', 'Family name')}<input id="f-tree" maxlength="60" required placeholder="${t('Famille Mensah', 'The Mensah family')}" value="${esc(value)}"></label>${bar(t('Enregistrer', 'Save'))}</form>`, '#f-tree')
 }
-const ROLE = () => ({ owner: t('Propriétaire', 'Owner'), editor: t('Peut modifier', 'Can edit'), viewer: t('Peut regarder', 'Can view') })
+const ROLE = () => ({ owner: t('Propriétaire', 'Owner'), editor: t('Peut modifier', 'Can edit'), viewer: t('Modifie son profil', 'Can edit own profile') })
 async function account() {
   form = null
   const owner = tree?.role === 'owner'
   dialog(`<form id="acf"><h2>${esc(tree?.name || t('Votre compte', 'Your account'))}</h2>
-${tree ? `${owner ? `<div><h3>${t('Inviter la famille', 'Invite the family')}</h3><p class="hint" style="margin:0 0 8px">${t('Envoyez ce lien par WhatsApp ou SMS. Toute personne qui l’a peut rejoindre l’arbre pendant 30 jours.', 'Send this link by WhatsApp or text. Anyone who has it can join the tree for 30 days.')}</p><div class="row"><button type="button" class="go" data-inv="editor">${t('Lien pour participer', 'Link to join and edit')}</button><button type="button" data-inv="viewer">${t('Lien pour regarder', 'Link to view only')}</button></div><div id="inv" style="margin-top:10px"></div></div>` : ''}
+${tree ? `${owner ? `<div><h3>${t('Inviter la famille', 'Invite the family')}</h3><p class="hint" style="margin:0 0 8px">${t('Envoyez ce lien par WhatsApp ou SMS. Pendant 30 jours, toute personne qui l’a peut regarder l’arbre sans compte. En se connectant, elle peut réclamer son profil et le modifier ; avec le premier lien, elle peut aussi modifier toute la famille.', 'Send a link by WhatsApp or text. For 30 days, anyone who has it can look at the tree without an account. Once signed in, they can claim and edit their own profile; with the first link, they can edit the whole family too.')}</p><div class="row"><button type="button" class="go" data-inv="editor">${t('Lien pour tout modifier', 'Link to edit everyone')}</button><button type="button" data-inv="viewer">${t('Lien pour son profil', 'Link for own profile')}</button></div><div id="inv" style="margin-top:10px"></div></div>` : ''}
 <div><h3>${t('Membres', 'Members')}</h3><div id="mem">${t('Un instant.', 'One moment.')}</div></div>` : ''}
 <div class="row">${owner ? `<button type="button" id="ren">${t('Renommer l’arbre', 'Rename tree')}</button>` : ''}<button type="button" id="new">${t('Nouvel arbre', 'New tree')}</button><button type="button" id="out">${t('Se déconnecter', 'Sign out')}</button></div>
 <p class="hint" style="margin:0">${t('Connecté(e) avec', 'Signed in as')} ${esc(user.email)}. ${t('Pour supprimer votre compte, ouvrez votre profil sur', 'To delete your account, open your profile on')} <a href="https://ouimoove.app" style="color:inherit">ouimoove.app</a>.</p>
@@ -665,7 +687,7 @@ async function refreshTrees(want) {
   await openTree(trees.find((x) => x.id === id) || trees[0] || null)
 }
 async function openTree(next) {
-  if (next && tree?.id === next.id && loaded) { tree = next; if (!demo) render(); return }
+  if (next && tree?.id === next.id && loaded && tree.role !== 'guest') { tree = next; if (!demo) render(); return }
   unwatch?.()
   unwatch = null
   tree = next
@@ -674,12 +696,14 @@ async function openTree(next) {
   fitted = false
   query = ''
   signed = {}
+  claims = null
+  later = false
   setPeople({})
-  store.set('ati_tree', next?.id || null)
+  if (next?.role !== 'guest') store.set('ati_tree', next?.id || null)
   render()
   if (!next) return
   await reload()
-  if (tree !== next) return
+  if (tree !== next || next.role === 'guest') return
   let first = true
   unwatch = api.watchPeople(next.id, (id, data) => {
     if (tree?.id !== next.id || demo) return
@@ -689,11 +713,26 @@ async function openTree(next) {
     signPhotos()
   }, () => { if (first) first = false; else reload().catch(() => {}) }) // catch up after a lost connection
 }
+const keepClaims = (rows) => { claims = rows && Object.fromEntries(rows.map((r) => [r.person_id, r])) }
+async function loadClaims() {
+  const seen = tree
+  const rows = await api.claims(seen.id).catch(() => null)
+  if (tree === seen) keepClaims(rows)
+}
 async function reload() {
   const id = tree?.id
   if (!id || demo) return
-  const p = await api.loadPeople(id)
-  if (tree?.id !== id || demo) return
+  const seen = tree
+  let p
+  if (guest()) {
+    p = (await api.viewTree(invite?.token))?.people
+    if (!p) { forget(); await openTree(null); toast(why('ati_bad_invite')); return }
+  } else {
+    const got = await Promise.all([api.loadPeople(id), api.claims(id).catch(() => null)])
+    p = got[0]
+    if (tree === seen) keepClaims(got[1])
+  }
+  if (tree !== seen || demo) return
   setPeople(p)
   loaded = true
   failed = false
@@ -721,7 +760,7 @@ const CLICK = {
   demo: () => { demo = { me: EXAMPLE_ME }; sel = null; fitted = false; setPeople(example(t)); render() },
 }
 $('#emptyB').onclick = (e) => CLICK[e.target.closest('button')?.id]?.()
-$('#note button').onclick = leaveExample
+$('#note button').onclick = () => { if (demo) leaveExample(); else if (guest()) authForm('in'); else { later = true; render() } }
 $('#acct').onclick = account
 $('#lang').onclick = () => {
   setLang(lang === 'en' ? 'fr' : 'en')
@@ -881,9 +920,11 @@ $('#panel').addEventListener('click', (e) => {
   if (d.pic) { $('#big').innerHTML = `<img src="${esc(src(d.pic))}" alt=""><button>${t('Fermer', 'Close')}</button>`; $('#big').showModal() }
   if (d.do === 'edit') edit({ id: sel })
   if (d.do === 'show') { window.history.replaceState(null, '', '#arbre'); const id = sel; route(); centre(id) }
-  if (d.do === 'me') {
+  if (d.do === 'free') busy(b, async () => { await api.release(tree.id, sel); await loadClaims(); render(); toast(t('Profil libéré', 'Profile released')) })
+  if (d.do === 'me' && guest()) { store.set('ati_claim', sel); authForm('up') } // claimed right after signing in
+  else if (d.do === 'me') {
     const on = sel !== me()
-    busy(b, async () => { await saveMe(on ? sel : null); render(); if (on) toast(t('Chaque profil montre maintenant son lien avec vous', 'Every profile now shows how they’re related to you')) })
+    busy(b, async () => { await saveMe(on ? sel : null); render(); if (on) toast(canEdit() ? t('Chaque profil montre maintenant son lien avec vous', 'Every profile now shows how they’re related to you') : t('C’est votre profil : vous pouvez le modifier', 'This is your profile: you can edit it now')) })
   }
 })
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !dlg.open && !$('#big').open) close() })
@@ -933,9 +974,10 @@ $('main').addEventListener('click', (e) => { const b = e.target.closest('[data-o
   let w = 0
   new ResizeObserver(() => { if (T.clientWidth && w !== T.clientWidth) { const first = !w; w = T.clientWidth; if (!first && !sel) fit(false) } }).observe(T)
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && !unwatch) reload().catch(() => {}) })
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && !unwatch && !dlg.open) reload().catch(() => {}) })
 
 /* ---------- start ---------- */
+function forget() { invite = null; store.set('ati_invite', null) }
 {
   const params = new URLSearchParams(window.location.search)
   const token = params.get('invite') || store.get('ati_invite')
@@ -945,7 +987,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && lo
     window.history.replaceState(null, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash)
   }
   if (token) { invite = { token, tree_name: 'Ati' }; store.set('ati_invite', token) }
-  const forget = () => { invite = null; store.set('ati_invite', null) }
   const looked = token
     ? api.inviteInfo(token).then((r) => { if (r) invite = { token, ...r }; else { forget(); toast(why('ati_bad_invite')) } }, () => {})
     : Promise.resolve()
@@ -960,13 +1001,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && lo
     ready = true
     if (event === 'SIGNED_IN' && dlg.open && $('#af') && $('#af').dataset.mode !== 'reset') dlg.close()
     trees = null
-    if (u && demo) { demo = null; setPeople({}) }
+    if (u && (demo || guest())) { demo = null; tree = null; loaded = false; sel = null; claims = null; signed = {}; setPeople({}) }
+    if (!u && invite && !demo) {
+      const r = await api.viewTree(invite.token).catch(() => null)
+      if (!user && r) { await openTree({ id: r.id, name: r.name, role: 'guest', me: null }).catch(() => { failed = true; render() }); return }
+    }
     if (!u) { if (!demo) { await openTree(null); setPeople({}); render() } else { unwatch?.(); unwatch = null; tree = null } return }
     render()
     let want
     if (invite) {
       try { want = await api.acceptInvite(invite.token); forget(); toast(t('Bienvenue dans l’arbre', 'Welcome to the tree')) } catch (e) { if (/ati_bad_invite/.test(e?.message)) forget(); toast(why(e)) }
     }
-    if (user?.id === u.id) start(want)
+    if (user?.id !== u.id) return
+    await start(want)
+    const mine = store.get('ati_claim') // chosen before signing in
+    store.set('ati_claim', null)
+    if (want && mine && claims && !me() && F.has(mine)) {
+      try { await saveMe(mine); open(mine); toast(t('C’est votre profil : vous pouvez le modifier', 'This is your profile: you can edit it now')) } catch (e) { toast(why(e)) }
+    }
   })
 }

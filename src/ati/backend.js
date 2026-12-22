@@ -1,5 +1,6 @@
 // Everything Ati asks of Supabase. The rules that keep a tree private live in
-// supabase/migrations/20261221000000_ati_family_trees.sql, not here.
+// supabase/migrations/*_ati_*.sql, not here.
+import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase.js'
 
 const BUCKET = 'ati-photos'
@@ -67,10 +68,16 @@ export async function uploadPhoto(tree, blob) {
   must(await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }))
   return path
 }
-export async function photoUrls(paths) {
+// Without an account, the invitation link's token opens that tree's photos.
+const linkClient = (token) => createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ati-link' },
+  global: { headers: { 'x-ati-link': token } },
+})
+export async function photoUrls(paths, token) {
+  const files = (token ? linkClient(token) : supabase).storage.from(BUCKET)
   const out = {}
   for (let i = 0; i < paths.length; i += 200) {
-    const rows = must(await supabase.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 200), 7200))
+    const rows = must(await files.createSignedUrls(paths.slice(i, i + 200), 7200))
     rows.forEach((r) => { if (r.signedUrl) out[r.path] = r.signedUrl })
   }
   return out
@@ -82,4 +89,8 @@ export const setRole = (tree, user, role) => rpc('ati_set_role', { p_tree: tree,
 export const removeMember = (tree, user) => rpc('ati_remove_member', { p_tree: tree, p_user: user })
 export const createInvite = (tree, role) => rpc('ati_create_invite', { p_tree: tree, p_role: role })
 export const inviteInfo = async (token) => (await rpc('ati_invite_info', { p_token: token }))[0] || null
+// { id, name, role, people } for whoever holds the link, or null. Read only.
+export const viewTree = (token) => rpc('ati_view_tree', { p_token: token })
+export const claims = (tree) => rpc('ati_claims', { p_tree: tree })
+export const release = (tree, person) => rpc('ati_release', { p_tree: tree, p_person: person })
 export const acceptInvite = (token) => rpc('ati_accept_invite', { p_token: token })
