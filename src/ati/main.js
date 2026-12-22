@@ -147,10 +147,12 @@ function room() {
   const el = $('#tree')
   return { w: el.clientWidth, h: el.clientHeight * (!$('#panel').hidden && window.innerWidth <= 860 ? 0.32 : 1) }
 }
+let fitW = 0 // width the tree was last fitted to
 function fit(ease = true) {
   if (!map) return
   const v = Object.values(map.pos)
   const r = room()
+  fitW = r.w
   const lim = (f, k) => v.reduce((m, p) => f(m, p[k]), v[0][k])
   const x0 = lim(Math.min, 'x') - 125
   const x1 = lim(Math.max, 'x') + 125
@@ -315,6 +317,7 @@ function drawPanel() {
   const top = b.scrollTop
   b.innerHTML = `<div class="top"><button class="x" id="close" aria-label="${t('Fermer', 'Close')}">✕</button>${face(p)}<h2>${esc(shown(p))}</h2><p>${esc(years(p))}</p>${sel === mine ? `<p class="rel">${t('C’est vous', 'This is you')}</p>` : rel ? `<p class="rel">${esc(rel)}</p>` : ''}</div>
 <section class="row">${canEditPerson(sel) ? `<button class="go" data-do="edit">${sel === mine && !ed ? t('Modifier mon profil', 'Edit my profile') : t('Modifier', 'Edit')}</button>` : ''}${view !== 'arbre' ? `<button data-do="show">${t('Voir dans l’arbre', 'Show in tree')}</button>` : ''}${sel === mine || free ? `<button data-do="me"${sel !== mine && !ed ? ' class="go"' : ''}>${sel === mine ? t('Ce n’est pas moi', 'Not me') : t('C’est moi', 'This is me')}</button>` : ''}${other && tree.role === 'owner' ? `<button data-do="free">${t('Libérer ce profil', 'Release this profile')}</button>` : ''}${other ? `<p class="hint" style="margin:0;width:100%">${esc(other.name ? t(`Profil de ${other.name}, qui a un compte.`, `Claimed by ${other.name}.`) : t('Ce profil a déjà un compte.', 'This profile is already claimed.'))}</p>` : ''}</section>
+${!p.sex && canEditPerson(sel) ? `<section><h3>${t('Femme ou homme ?', 'Woman or man?')}</h3><p class="hint" style="margin-bottom:8px">${t('Pour afficher « mère », « fils » ou « tante » dans l’arbre.', 'So the tree can say “Mom”, “Son” or “Aunt”.')}</p><div class="row"><button data-is="f">${t('Femme', 'Woman')}</button><button data-is="m">${t('Homme', 'Man')}</button></div></section>` : ''}
 ${facts.length ? `<section><dl>${facts.map((f) => `<dt>${f[0]}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl></section>` : ''}
 ${p.story ? `<section><h3>${t('Son histoire', 'Story')}</h3><p>${esc(p.story)}</p></section>` : ''}
 ${arr(p.facts).length ? `<section><h3>${t('À savoir', 'Good to know')}</h3><ul class="facts">${arr(p.facts).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
@@ -418,9 +421,9 @@ function close() {
   render()
   nodeOf(was)?.focus({ preventScroll: true })
 }
+const asked = () => { const h = window.location.hash.slice(1); return VIEWS.includes(h) ? h : 'arbre' }
 function route() {
-  const h = window.location.hash.slice(1)
-  view = VIEWS.includes(h) ? h : 'arbre'
+  view = asked()
   clearList()
   render()
 }
@@ -824,6 +827,7 @@ async function reload() {
   }
   if (tree !== seen || demo) return
   setPeople(p)
+  if (!loaded) view = asked() // an empty tree always shows as the tree, so go back to the page in the address
   loaded = true
   failed = false
   render()
@@ -1007,6 +1011,7 @@ $('#panel').addEventListener('click', (e) => {
   const d = b.dataset
   if (b.id === 'close') close()
   if (d.new) edit({ rel: d.new, of: sel, sex: d.sex })
+  if (d.is) { const id = sel; patch(id, { sex: d.is }).then(render, (x) => { console.error('ati', x); toast(why(x)) }) }
   if (d.do === 'share') shareProfile(sel)
   if (d.pic) { $('#big').innerHTML = `<img src="${esc(src(d.pic))}" alt=""><button>${t('Fermer', 'Close')}</button>`; $('#big').showModal() }
   if (d.do === 'edit') edit({ id: sel })
@@ -1062,8 +1067,7 @@ $('main').addEventListener('click', (e) => { const b = e.target.closest('[data-o
   }, { passive: false })
   T.addEventListener('scroll', () => { T.scrollTop = 0; T.scrollLeft = 0 })
   T.addEventListener('focusin', (e) => { if (e.target.matches('.node:focus-visible') && !pt.size) centre(e.target.dataset.open) })
-  let w = 0
-  new ResizeObserver(() => { if (T.clientWidth && w !== T.clientWidth) { const first = !w; w = T.clientWidth; if (!first && !sel) fit(false) } }).observe(T)
+  new ResizeObserver(() => { if (fitted && !sel && T.clientWidth && T.clientWidth !== fitW) fit(false) }).observe(T)
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && !unwatch && !dlg.open) reload().catch(() => {}) })
 
