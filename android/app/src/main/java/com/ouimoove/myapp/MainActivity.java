@@ -27,7 +27,9 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
 
         ViewCompat.setOnApplyWindowInsetsListener(getBridge().getWebView(), (view, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            // ime(): the page shrinks when the keyboard opens, so it can't
+            // hide the field being typed in.
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });

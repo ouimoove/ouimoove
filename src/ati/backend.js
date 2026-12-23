@@ -2,6 +2,7 @@
 // supabase/migrations/*_ati_*.sql, not here.
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase.js'
+import { isApp, startGoogleInApp } from '../utils/nativeApp.js'
 
 const BUCKET = 'ati-photos'
 const must = ({ data, error }) => { if (error) throw error; return data }
@@ -16,10 +17,20 @@ export const auth = {
   signUp: async (name, email, password, emailRedirectTo) => must(await supabase.auth.signUp({
     email, password, options: { emailRedirectTo, data: { full_name: name, account_type: 'personal' } },
   })),
-  google: async (redirectTo) => must(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })),
+  google: async (redirectTo) => (isApp() ? startGoogleInApp() : must(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }))),
   forgot: async (email, redirectTo) => must(await supabase.auth.resetPasswordForEmail(email, { redirectTo })),
   setPassword: async (password) => must(await supabase.auth.updateUser({ password })),
   signOut: () => supabase.auth.signOut({ scope: 'local' }),
+  // The whole Ouimoove account. Returns why not, or null when it is gone.
+  remove: async () => {
+    const { data, error } = await supabase.functions.invoke('delete-account', { body: {} })
+    if (error || data?.error) {
+      const said = data || await error.context?.json?.().catch(() => null) // the reason, when the server gave one
+      return said?.error || 'delete-account'
+    }
+    await supabase.auth.signOut({ scope: 'local' })
+    return null
+  },
 }
 
 export async function listTrees() {

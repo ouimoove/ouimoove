@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { edgeErrorMessage } from '../utils/helpers.js'
+import { isApp, siteOrigin } from '../utils/nativeApp.js'
 
 // Set VITE_PAYMENT_MODE=fedapay in .env (and Vercel env vars) for real
 // payments through FedaPay ('paydunya', the old value, is treated the same).
@@ -71,7 +72,7 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
 
     if (LIVE_PAYMENTS && total > 0) {
       // ── FedaPay flow ── (FedaPay sends the buyer back to /paiement?id=…&status=…)
-      const returnUrl = `${window.location.origin}/paiement`
+      const returnUrl = `${siteOrigin()}/paiement`
 
       // Only ids + quantities + promo code go up. The server prices the cart
       // from the database, applies the discount, creates the order and the
@@ -201,9 +202,15 @@ export function useCart({ user, events, loadEvents, loadMyOrders, loadResaleList
     })
 
     // Mobile money can still be waiting for the approval on the buyer's phone:
-    // the webhook will finish the order, so don't call it a failure.
-    if (!verifyError && verifyData?.status === 'pending') return { pending: true }
-    if (verifyError || verifyData?.status !== 'completed') {
+    // the webhook will finish the order, so don't call it a failure. Same when
+    // no clear answer came back (no network): the buyer may well have paid.
+    const status = verifyError ? null : verifyData?.status
+    if (status !== 'completed' && status !== 'failed') {
+      // The app asks again each time the buyer comes back to it.
+      if (isApp() && pending.token) sessionStorage.setItem('om_pending', JSON.stringify(pending))
+      return { pending: true, orderId: pending.orderId }
+    }
+    if (status === 'failed') {
       return { cancelled: true }
     }
 

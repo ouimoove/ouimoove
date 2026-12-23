@@ -16,6 +16,7 @@ import { Toast } from './components/Toast.jsx'
 import { DEMO } from './data/demoEvents.js'
 import { navigate } from './weddings/router.js'
 import { openWindowEntry, closeWindowEntry, onBackFromWindow } from './utils/windowHistory.js'
+import { onAppResume, onAppSignIn } from './utils/nativeApp.js'
 
 // Every modal below is code-split: none of it is needed for first paint
 // (Navbar/Hero/EventGrid above stay eagerly bundled since that's the page
@@ -40,6 +41,7 @@ const ProfileModal      = lazy(() => import('./components/modals/ProfileModal.js
 const OrganizerModal    = lazy(() => import('./components/modals/OrganizerModal.jsx').then(m => ({ default: m.OrganizerModal })))
 const ResaleMarketModal = lazy(() => import('./components/modals/ResaleMarketModal.jsx').then(m => ({ default: m.ResaleMarketModal })))
 const FeedModal         = lazy(() => import('./components/modals/FeedModal.jsx').then(m => ({ default: m.FeedModal })))
+const PaymentReturnModal = lazy(() => import('./components/modals/PaymentReturnModal.jsx').then(m => ({ default: m.PaymentReturnModal })))
 const RSVPModal         = lazy(() => import('./components/modals/RSVPModal.jsx').then(m => ({ default: m.RSVPModal })))
 
 // The address the visitor arrived on, read once before any effect tidies the
@@ -60,6 +62,7 @@ function App() {
   const [modal,           setModal]           = useState(null)
   const [openedModals,    setOpenedModals]    = useState(() => new Set())
   const [selectedEventId, setSelectedEventId] = useState(null)
+  const [paymentStatus,   setPaymentStatus]   = useState('checking')
   const [search,          setSearch]          = useState('')
   const [filterCity,      setFilterCity]      = useState('')
   const [filterCategory,  setFilterCategory]  = useState('')
@@ -120,6 +123,22 @@ function App() {
     checkout.celebrateOrder(store.justPaidOrder.orderId)
   }, [store.justPaidOrder]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Android app only: back from the payment page, or signed in with Google
+  // (both open in a browser sheet on top of the app).
+  const inApp = useRef({})
+  inApp.current = {
+    resumed: checkout.checkPendingPayment,
+    signedIn: (error) => {
+      if (error) { toast('Connexion Google impossible. Réessayez.', 'error'); return }
+      if (modal === 'login' || modal === 'signup') closeAuth()
+      toast('Vous êtes connecté.', 'success')
+    },
+  }
+  useEffect(() => {
+    const stop = [onAppResume(() => inApp.current.resumed()), onAppSignIn((error) => inApp.current.signedIn(error))]
+    return () => stop.forEach((off) => off())
+  }, [])
+
   // Arrived from a password-reset email link: ask for the new password.
   useEffect(() => {
     if (store.recoveryMode) open('reset')
@@ -150,11 +169,16 @@ function App() {
     if (window.location.pathname === '/paiement') {
       const txId = params.get('id')
       const hintCancelled = params.get('status') === 'canceled' || params.get('status') === 'declined'
+      // Not started in this browser tab: the buyer paid from the Android app.
+      const elsewhere = !sessionStorage.getItem('om_pending')
       window.history.replaceState({}, '', '/')
+      if (elsewhere) open('payment')
       ;(async () => {
-        if (!hintCancelled) toast('Vérification du paiement…', 'info')
+        if (!hintCancelled && !elsewhere) toast('Vérification du paiement…', 'info')
         const result = await store.verifyPaymentReturn(txId)
-        if (result?.ok) {
+        if (elsewhere) {
+          setPaymentStatus(result?.ok ? 'paid' : result?.pending && !hintCancelled ? 'pending' : 'failed')
+        } else if (result?.ok) {
           checkout.celebrateOrder(result.orderId)
         } else if (result?.pending) {
           toast('Paiement en cours de confirmation. Vos billets apparaîtront dans « Mes billets ».', 'info')
@@ -382,6 +406,16 @@ function App() {
             cartTotal={store.cartTotal}
             onClose={close}
             onConfirm={checkout.handlePurchase}
+          />
+        )}
+
+        {/* ── Back from a payment made in the Android app ── */}
+        {openedModals.has('payment') && (
+          <PaymentReturnModal
+            open={modal === 'payment'}
+            status={paymentStatus}
+            onClose={close}
+            onTickets={() => requireAuth(() => open('tickets'))}
           />
         )}
 

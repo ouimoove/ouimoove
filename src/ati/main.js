@@ -7,6 +7,7 @@ import { cropAt, cropCss, dragCrop, zoomCrop, MAX_ZOOM } from './crop.js'
 import { loadGeo } from './geo.js'
 import { example, EXAMPLE_ME } from './example.js'
 import { lang, setLang, t } from './i18n.js'
+import { isApp, onAppSignIn, siteOrigin, startNativeApp } from '../utils/nativeApp.js'
 
 const $ = (s) => document.querySelector(s)
 // Everything relatives type is text, never markup: escape before innerHTML.
@@ -15,7 +16,7 @@ const store = {
   get: (k) => { try { return localStorage.getItem(k) } catch { return null } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v) } catch { /* ignore */ } },
 }
-const HOME = window.location.origin + (window.location.hostname.startsWith('ati.') ? '/' : '/ati/')
+const HOME = siteOrigin() + (isApp() || window.location.hostname.startsWith('ati.') ? '/' : '/ati/')
 const VIEWS = ['arbre', 'famille', 'lieux', 'anniversaires']
 const months = () => Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { month: 'long' }))
 
@@ -723,7 +724,7 @@ ${mode === 'up' ? `<label>${t('Votre nom', 'Your name')}<input id="a-name" requi
 ${mode !== 'reset' ? '<label>Email<input id="a-email" type="email" required maxlength="200" autocomplete="email"></label>' : ''}
 ${mode !== 'forgot' ? `<label>${t('Mot de passe', 'Password')}${mode === 'in' ? '' : ` <small>${t('(6 caractères minimum)', '(at least 6 characters)')}</small>`}<input id="a-pwd" type="password" required${mode === 'in' ? '' : ' minlength="6"'} autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}"></label>` : ''}
 ${bar({ up: t('Créer mon compte', 'Create my account'), in: t('Se connecter', 'Sign in'), forgot: t('Envoyer le lien', 'Send the link'), reset: t('Enregistrer', 'Save') }[mode])}
-<div class="row">${mode === 'in' ? swap('up', t('Pas encore de compte ?', 'No account yet?')) + swap('forgot', t('Mot de passe oublié ?', 'Forgot your password?')) : mode === 'reset' ? '' : swap('in', t('J’ai déjà un compte', 'I already have an account'))}</div></form>`, mode === 'up' ? '#a-name' : mode === 'reset' ? '#a-pwd' : '#a-email')
+<div class="row">${mode === 'in' ? swap('up', t('Pas encore de compte ?', 'No account yet?')) + swap('forgot', t('Mot de passe oublié ?', 'Forgot your password?')) : mode === 'reset' ? '' : swap('in', t('J’ai déjà un compte', 'I already have an account'))}</div>${mode === 'up' ? `<p class="hint" style="margin:0">${PRIVACY()}</p>` : ''}</form>`, mode === 'up' ? '#a-name' : mode === 'reset' ? '#a-pwd' : '#a-email')
 }
 const done = (title, text) => dialog(`<form id="ok"><h2>${esc(title)}</h2><p style="margin:0">${esc(text)}</p><div class="bar"><button class="go">OK</button></div></form>`)
 async function submitAuth(mode) {
@@ -757,11 +758,12 @@ async function account() {
 ${tree ? `${owner ? `<div><h3>${t('Inviter la famille', 'Invite the family')}</h3><p class="hint" style="margin:0 0 8px">${t('Envoyez ce lien par WhatsApp ou SMS. Pendant 30 jours, toute personne qui l’a peut regarder l’arbre sans compte. En se connectant, elle peut réclamer son profil, le modifier et ajouter ses proches ; avec le premier lien, elle peut aussi modifier toute la famille.', 'Send a link by WhatsApp or text. For 30 days, anyone who has it can look at the tree without an account. Once signed in, they can claim their profile, edit it and add relatives; with the first link, they can edit the whole family too.')}</p><div class="row"><button type="button" class="go" data-inv="editor">${t('Lien pour tout modifier', 'Link to edit everyone')}</button><button type="button" data-inv="viewer">${t('Lien pour son profil', 'Link for own profile')}</button></div><div id="inv" style="margin-top:10px"></div></div>` : ''}
 ${added ? `<p class="hint" style="margin:0">${t('Pour inviter une seule personne, ouvrez son profil dans l’arbre et touchez « Partager son profil ».', 'To invite just one person, open their profile in the tree and tap “Share their profile”.')}</p>` : ''}<div><h3>${t('Membres', 'Members')}</h3><div id="mem">${t('Un instant.', 'One moment.')}</div></div>` : ''}
 <div class="row">${owner ? `<button type="button" id="ren">${t('Renommer l’arbre', 'Rename tree')}</button>` : ''}<button type="button" id="new">${t('Nouvel arbre', 'New tree')}</button><button type="button" id="out">${t('Se déconnecter', 'Sign out')}</button></div>
-<p class="hint" style="margin:0">${t('Connecté(e) avec', 'Signed in as')} ${esc(user.email)}. ${t('Pour supprimer votre compte, ouvrez votre profil sur', 'To delete your account, open your profile on')} <a href="https://ouimoove.app" style="color:inherit">ouimoove.app</a>.</p>
+<p class="hint" style="margin:0">${t('Connecté(e) avec', 'Signed in as')} ${esc(user.email)}. <button type="button" class="inline" id="gone">${t('Supprimer mon compte', 'Delete my account')}</button> · ${PRIVACY()}</p>
 <p class="err" id="fe" role="alert" hidden></p>
 <div class="bar"><button type="button" id="cancel" class="go">${t('Fermer', 'Close')}</button>${tree ? `<button type="button" class="plain" id="${owner ? 'kill' : 'leave'}" style="margin-left:auto">${owner ? t('Supprimer l’arbre', 'Delete tree') : t('Quitter cet arbre', 'Leave this tree')}</button>` : ''}</div></form>`)
   if (tree) await drawMembers()
 }
+const PRIVACY = () => `<a href="https://ati.ouimoove.app/ati/confidentialite.html${lang === 'en' ? '#en' : ''}" target="_blank" rel="noopener" style="color:inherit">${t('Confidentialité', 'Privacy')}</a>`
 const linkBox = (url, msg) => `<div class="link"><input id="lnk" readonly value="${esc(url)}" aria-label="${t('Lien d’invitation', 'Invitation link')}"><button type="button" id="copy">${t('Copier', 'Copy')}</button></div><p style="margin:8px 0 0"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="color:var(--hot);font-weight:600">${t('Envoyer sur WhatsApp', 'Send on WhatsApp')}</a></p>`
 async function shareProfile(id) {
   form = null
@@ -784,6 +786,11 @@ async function drawMembers() {
     return `<div class="mem"><span><b>${esc(who)}</b>${self ? ` ${t('(vous)', '(you)')}` : ''}${m.email && m.email !== who ? `<br><small>${esc(m.email)}</small>` : ''}</span>${
       tree.role === 'owner' && !self ? `<select data-role="${esc(m.user_id)}" aria-label="${esc(t(`Accès de ${who}`, `Access for ${who}`))}">${options(Object.entries(R), m.role)}</select><button type="button" class="plain" data-out="${esc(m.user_id)}">${t('Retirer', 'Remove')}</button>` : esc(R[m.role] || '')}</div>`
   }).join('')
+}
+const SURE = () => t('SUPPRIMER', 'DELETE')
+const goneForm = () => {
+  form = null
+  dialog(`<form id="gf"><h2>${t('Supprimer votre compte ?', 'Delete your account?')}</h2><p style="margin:0">${t('Votre compte sert aussi pour Ouimoove : vous perdrez l’accès à vos billets et à votre mariage.', 'Your account is also your Ouimoove account: you will lose access to your tickets and your wedding.')}</p><p style="margin:0">${t('Un arbre partagé reste à la famille. Un arbre que personne d’autre n’a rejoint est effacé avec ses photos. C’est définitif.', 'A shared tree stays with the family. A tree nobody else has joined is erased with its photos. This can’t be undone.')}</p><label>${t(`Écrivez ${SURE()} pour confirmer`, `Type ${SURE()} to confirm`)}<input id="f-sure" required autocomplete="off" autocapitalize="characters"></label>${bar(t('Supprimer mon compte', 'Delete my account'))}</form>`, '#f-sure')
 }
 function confirmForm(kind, title, text, label) {
   dialog(`<form id="cf" data-kind="${kind}"><h2>${esc(title)}</h2><p style="margin:0">${esc(text)}</p>${kind === 'kill' ? `<label>${t('Écrivez le nom de l’arbre pour confirmer', 'Type the tree’s name to confirm')}<input id="f-sure" required autocomplete="off" placeholder="${esc(tree.name)}"></label>` : ''}${bar(label)}</form>`)
@@ -904,6 +911,13 @@ dlg.addEventListener('submit', (e) => {
     if (f.id === 'pf') return savePerson()
     if (f.id === 'af') return submitAuth(f.dataset.mode)
     if (f.id === 'ok') return dlg.close()
+    if (f.id === 'gf') {
+      if ($('#f-sure').value.trim().toUpperCase() !== SURE()) throw problem(t(`Écrivez ${SURE()} pour confirmer.`, `Type ${SURE()} to confirm.`))
+      const refused = await api.auth.remove()
+      if (refused) throw problem(refused === 'delete-account' ? t('Suppression impossible pour le moment. Réessayez.', 'Couldn’t delete it right now. Try again.') : refused)
+      dlg.close()
+      return toast(t('Compte supprimé', 'Account deleted'))
+    }
     if (f.id === 'tf' || f.id === 'rf') {
       const name = $('#f-tree').value.trim()
       if (!name) throw problem(t('Ajoutez un nom.', 'Add a name.'))
@@ -1011,6 +1025,7 @@ dlg.addEventListener('click', (e) => {
   if (b.id === 'ren') nameForm('rf', t('Renommer l’arbre', 'Rename tree'), tree.name)
   if (b.id === 'new') nameForm('tf', t('Nouvel arbre', 'New tree'))
   if (b.id === 'out') { dlg.close(); api.auth.signOut() }
+  if (b.id === 'gone') goneForm()
   if (b.id === 'kill') confirmForm('kill', t('Supprimer cet arbre ?', 'Delete this tree?'), t('Toutes les personnes, histoires et photos seront effacées pour tout le monde. C’est définitif.', 'Every person, story and photo will be erased for everyone. This can’t be undone.'), t('Supprimer', 'Delete'))
   if (b.id === 'leave') confirmForm('leave', t('Quitter cet arbre ?', 'Leave this tree?'), t('Il vous faudra une nouvelle invitation pour revenir.', 'You’ll need a new invitation to come back.'), t('Quitter', 'Leave'))
   if (d.out) busy(b, async () => { await api.removeMember(tree.id, d.out); $('#inv').innerHTML = ''; toast(t('Accès retiré. Les anciens liens d’invitation ne marchent plus.', 'Access removed. Earlier invitation links no longer work.')); await drawMembers() })
@@ -1044,6 +1059,15 @@ $('#panel').addEventListener('click', (e) => {
   }
 })
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel && !dlg.open && !$('#big').open) close() })
+// Android app: Back closes the photo, the form or the profile before anything else.
+startNativeApp(() => {
+  if ($('#big').open) $('#big').close()
+  else if (dlg.open) dlg.close()
+  else if (sel) close()
+  else return false
+  return true
+})
+onAppSignIn((failed) => { if (failed) toast(t('Connexion Google impossible. Réessayez.', 'Google sign-in failed. Try again.')) })
 
 // Drag, pinch and wheel on the tree. A press that moves is not a click.
 let moved = false

@@ -1,0 +1,85 @@
+name: Build Ati Android app
+
+# Builds Ati's Android app (ati-app/, a Capacitor shell around the Ati page).
+# Nothing here sends anything to Google Play: download ati-release-aab from the
+# run's Artifacts section and upload it in Play Console. ati-debug-apk installs
+# directly on a phone, for trying it out.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ati-app/**'
+      - 'ati/**'
+      - 'src/ati/**'
+      - 'src/utils/nativeApp.js'
+      - 'public/ati/**'
+      - 'vite.ati-app.config.js'
+      - '.github/workflows/ati-android.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install   # not `npm ci`: see android-apk.yml
+
+      - name: Build Ati
+        run: npm run build:ati-app
+        # Public values: they ship in every web page the site serves.
+        env:
+          VITE_SUPABASE_URL: https://jgbwuhonuiqwwpxzdeiw.supabase.co
+          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpnYnd1aG9udWlxd3dweHpkZWl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4NDY0NTcsImV4cCI6MjA4OTQyMjQ1N30.FW3jXFxfh7A5nvQR1omVGw3Ax0ZQENBuUYSgayvCVDs
+
+      - name: Sync Capacitor
+        working-directory: ati-app
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: ati-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ati-debug-apk
+          path: ati-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      # Same upload key as the OuiMoove app. Skipped when the key isn't configured.
+      - name: Decode upload keystore
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        run: echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > ati-app/android/release.keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+
+      - name: Build signed release AAB
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        working-directory: ati-app/android
+        run: ./gradlew bundleRelease --no-daemon
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          CI_VERSION_CODE: ${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        with:
+          name: ati-release-aab
+          path: ati-app/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 90

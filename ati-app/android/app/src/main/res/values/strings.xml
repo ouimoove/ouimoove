@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ati</string>
+    <string name="title_activity_main">Ati</string>
+    <string name="package_name">com.ouimoove.ati</string>
+    <string name="custom_url_scheme">com.ouimoove.ati</string>
+</resources>

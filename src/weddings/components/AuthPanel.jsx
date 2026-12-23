@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase.js'
+import { isApp, onAppSignIn, siteOrigin, startGoogleInApp } from '../../utils/nativeApp.js'
 import { useI18n } from '../i18n.jsx'
 import { Btn, Field, Input, Sheet, styles as s } from './ui.jsx'
 
@@ -22,12 +23,20 @@ export function AuthPanel({ mode, reason, onMode, onClose }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const here = `${window.location.origin}${window.location.pathname}`
+  const here = `${siteOrigin()}${window.location.pathname}`
   const run = async (fn) => {
     setBusy(true); setError('')
     try { await fn() } catch (e) { setError(e?.message || String(e)) }
     setBusy(false)
   }
+
+  // Android app: Google finishes in a browser sheet, then the app reopens here.
+  const signedIn = useRef(null)
+  signedIn.current = (failed) => {
+    if (failed) setError(tx('Connexion Google impossible. Réessayez.', 'Google sign-in failed. Try again.'))
+    else onClose()
+  }
+  useEffect(() => onAppSignIn((failed) => signedIn.current(failed)), [])
 
   const login = () => run(async () => {
     if (!email || !pwd) throw new Error(tx('Email et mot de passe requis.', 'Email and password are required.'))
@@ -48,11 +57,12 @@ export function AuthPanel({ mode, reason, onMode, onClose }) {
   })
   const forgot = () => run(async () => {
     if (!email.trim()) throw new Error(tx('Entrez votre email.', 'Enter your email.'))
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteOrigin() })
     if (e) throw e
     setNotice(tx("Si un compte existe pour cet email, un lien pour choisir un nouveau mot de passe vient d'être envoyé.", 'If an account exists for that email, a link to choose a new password has been sent.'))
   })
   const google = () => run(async () => {
+    if (isApp()) return startGoogleInApp()
     try { localStorage.setItem('om_return_path', window.location.pathname) } catch { /* ignore */ }
     const { error: e } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: here } })
     if (e) throw e

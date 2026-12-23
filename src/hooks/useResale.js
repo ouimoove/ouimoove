@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { siteOrigin } from '../utils/nativeApp.js'
 import { edgeErrorMessage } from '../utils/helpers.js'
 
 const PAYMENT_MODE = import.meta.env.VITE_PAYMENT_MODE || 'simulation'
@@ -97,7 +98,7 @@ export function useResale({ user, events, loadEvents, loadMyOrders, setLoad, set
     const buyerOrderId = crypto.randomUUID()
 
     if (LIVE_PAYMENTS) {
-      const returnUrl = `${window.location.origin}/paiement`
+      const returnUrl = `${siteOrigin()}/paiement`
 
       // Only the listing id goes up. The server reads the price from the
       // listing, adds the fee, reserves the listing for this buyer and creates

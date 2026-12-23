@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
+import { isApp } from '../../utils/nativeApp.js'
 
 // Cart/checkout/resale-purchase orchestration — shared by CartModal,
 // CheckoutModal, EventDetailModal, ResaleMarketModal, and two of App.jsx's
@@ -19,7 +19,7 @@ export function useCheckoutFlow(store, toast, { open, close }) {
     celebratedOrders.current.add(orderId)
     // In the native app the FedaPay checkout is an in-app browser sheet on
     // top of the webview — dismiss it so the celebration is visible.
-    if (Capacitor.isNativePlatform()) Browser.close().catch(() => {})
+    if (isApp()) Browser.close().catch(() => {})
     toast(message, 'success')
     open('tickets')
   }
@@ -27,11 +27,26 @@ export function useCheckoutFlow(store, toast, { open, close }) {
   // On the web, checkout navigates the tab to FedaPay and the return URL
   // brings the user back. Inside the Capacitor shell, navigating the webview
   // away would leave the app entirely — so open checkout in the in-app
-  // browser instead and let the fedapay-webhook + justPaidOrder realtime
-  // listener complete and celebrate the order (no return redirect needed).
+  // browser instead. The order is celebrated by the justPaidOrder realtime
+  // listener, or by checkPendingPayment when the buyer comes back to the app.
   const openCheckout = async (url) => {
-    if (Capacitor.isNativePlatform()) await Browser.open({ url })
-    else window.location.href = url
+    if (!isApp()) { window.location.href = url; return }
+    await Browser.open({ url })
+    close()
+  }
+
+  // Back in the app after the payment page: ask FedaPay how it went. The live
+  // connection behind justPaidOrder often drops while the app is behind it.
+  const toldPending = useRef(null)
+  const checkPendingPayment = async () => {
+    if (!sessionStorage.getItem('om_pending')) return
+    const result = await store.verifyPaymentReturn()
+    if (result.ok) celebrateOrder(result.orderId)
+    else if (!result.pending) toast('Paiement annulé ou échoué.', 'error')
+    else if (toldPending.current !== result.orderId) {
+      toldPending.current = result.orderId
+      toast('Paiement pas encore confirmé. S’il aboutit, vos billets apparaîtront dans « Mes billets ».', 'info')
+    }
   }
 
   const handleAddToCart = (event, selections) => {
@@ -65,5 +80,5 @@ export function useCheckoutFlow(store, toast, { open, close }) {
     return result
   }
 
-  return { celebrateOrder, openCheckout, handleAddToCart, handlePurchase, handleBuyResale }
+  return { celebrateOrder, checkPendingPayment, openCheckout, handleAddToCart, handlePurchase, handleBuyResale }
 }

@@ -8,6 +8,7 @@ h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;line-height:1.08;margin:0;font-
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:22px;padding:0 18px;background:var(--leaf);color:var(--ink);font-weight:600}
 button.go{background:var(--hot);color:var(--hotink)}
+button.inline{min-height:0;padding:8px 0;background:none;color:inherit;font:inherit;text-decoration:underline;border-radius:4px}
 button.plain{background:none;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
@@ -97,7 +98,7 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#f1f9df;border-radius:26px;padding:6px 8px 6px 20px;display:flex;gap:10px;align-items:center;max-width:92vw;z-index:9;min-height:52px;border:1px solid #cfe8ae}
 #toast button{background:#cfe8ae;color:#114b32}
 @media(max-width:700px){#panel{position:absolute;inset:auto 0 0 0;width:auto;height:68%;border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 0 var(--leaf2)}#panel .top .face{--s:92px}}
-@media(max-width:600px){header h1{font-size:23px;flex:1}.h{grid-column:span 6!important}.place{grid-template-columns:minmax(0,1fr)}.bday{gap:4px 14px;grid-template-columns:92px minmax(0,1fr)}.bday>span:last-child{grid-column:2}}
+@media(max-width:600px){header h1{font-size:23px;flex:1}.h{grid-column:span 6!important}.place{grid-template-columns:minmax(0,1fr)}.bday{gap:4px 14px;grid-template-columns:108px minmax(0,1fr)}.bday>span:last-child{grid-column:2}}
 @media(prefers-reduced-motion:reduce){#stage.ease{transition:none}}
 header{padding-left:max(16px,2vw);padding-right:max(16px,2vw)}
 #pick{width:auto;max-width:min(60vw,340px);min-height:44px;background:transparent;border:0;color:#f1f9df;font:700 24px Gabarito,sans-serif;padding:0 4px}#pick option{color:#12301f;background:#fff;font-size:16px}

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { isApp, siteOrigin, startGoogleInApp } from '../utils/nativeApp.js'
 
 // Auth + profile identity. Independent of every other domain — the only
 // thing other hooks need from here is the resulting `user`/`userRole`
@@ -81,7 +82,7 @@ export function useAuth() {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: siteOrigin(),
         data: {
           full_name: name,
           account_type: accountType,
@@ -123,7 +124,7 @@ export function useAuth() {
   // the new password.
   const sendPasswordReset = useCallback(async (email) => {
     if (!email) return { ok: false, error: 'Email requis.' }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteOrigin() })
     if (error) return { ok: false, error: error.message }
     return { ok: true }
   }, [])
@@ -137,6 +138,7 @@ export function useAuth() {
   }, [])
 
   const googleLogin = useCallback(async () => {
+    if (isApp()) return startGoogleInApp()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },

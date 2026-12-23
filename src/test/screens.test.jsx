@@ -34,6 +34,8 @@ vi.mock('../lib/supabase.js', () => {
   }
 })
 
+// Each window's code loads the first time it opens, which is slow here too.
+vi.setConfig({ testTimeout: 20000 })
 let App
 const visit = async (query = '?demo') => {
   window.history.pushState(null, '', '/' + query)
@@ -43,7 +45,7 @@ const visit = async (query = '?demo') => {
 // Loading the whole app takes seconds on a slow computer; it must not count
 // against the first test's time limit.
 beforeAll(async () => { App = (await import('../App.jsx')).default }, 60000)
-const dialog = (options) => screen.findByRole('dialog', options, { timeout: 5000 })
+const dialog = (options) => screen.findByRole('dialog', options, { timeout: 15000 })
 const eventInUrl = () => new URLSearchParams(window.location.search).get('event')
 
 beforeEach(() => {
@@ -165,4 +167,23 @@ describe('every window', () => {
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-checked')).not.toBe(was)
   }, 20000)
+})
+
+describe('payment made in the Android app', () => {
+  it('ends on a page that says how it went, not on the bare home page', async () => {
+    sessionStorage.clear()
+    window.history.pushState(null, '', '/paiement?id=42&status=approved')
+    render(<App />)
+    // No answer from the server (mocked): never announce a failure.
+    const box = await dialog({ name: 'Paiement en attente' })
+    expect(within(box).getByRole('button', { name: 'Voir mes billets sur le site' })).toBeTruthy()
+    expect(window.location.pathname).toBe('/')
+  })
+
+  it('says so when the payment was cancelled', async () => {
+    sessionStorage.clear()
+    window.history.pushState(null, '', '/paiement?id=42&status=canceled')
+    render(<App />)
+    await dialog({ name: 'Paiement non abouti' })
+  })
 })

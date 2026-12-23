@@ -89,12 +89,32 @@ serve(async (req) => {
     // identity from organizer-facing views.
     await admin.from('orders').update({ buyer_account_deleted: true }).eq('user_id', userId)
 
+    // Ati: a family tree nobody else belongs to goes with the account (the
+    // ati_keep_owner trigger); a shared one passes to another member. Note the
+    // first kind now, because its photos have to be removed separately.
+    const { data: memberships } = await admin.from('ati_members').select('tree_id').eq('user_id', userId)
+    const ownTrees: string[] = []
+    for (const { tree_id } of memberships ?? []) {
+      const { count } = await admin.from('ati_members').select('user_id', { count: 'exact', head: true }).eq('tree_id', tree_id)
+      if (count === 1) ownTrees.push(tree_id)
+    }
+
     // Finally remove the auth account itself (orders.user_id is ON DELETE
     // SET NULL, so history above is preserved).
     const { error: delErr } = await admin.auth.admin.deleteUser(userId)
     if (delErr) {
       console.error('delete-account: deleteUser failed', delErr)
       return new Response(JSON.stringify({ error: "Erreur lors de la suppression du compte." }), { status: 500, headers: CORS })
+    }
+
+    // The account is gone either way: photos that can't be removed are logged.
+    for (const tree of ownTrees) {
+      for (;;) {
+        const { data: files } = await admin.storage.from('ati-photos').list(tree, { limit: 100 })
+        if (!files?.length) break
+        const { data: gone, error } = await admin.storage.from('ati-photos').remove(files.map((f: any) => `${tree}/${f.name}`))
+        if (error || !gone?.length) { console.error('delete-account: ati photos left', tree, error); break }
+      }
     }
 
     return new Response(JSON.stringify({ ok: true }), { headers: { ...CORS, 'Content-Type': 'application/json' } })

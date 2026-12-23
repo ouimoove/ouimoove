@@ -11,7 +11,7 @@ android {
         // the same track — CI passes the GitHub Actions run number (always
         // increasing) via CI_VERSION_CODE; local/manual builds fall back to 1.
         versionCode (System.getenv('CI_VERSION_CODE') as Integer) ?: 1
-        versionName "1.0.0"
+        versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

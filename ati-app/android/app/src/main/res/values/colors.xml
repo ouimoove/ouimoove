@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The "deep" colour of src/ati/style.css: the header, and the bar at the bottom on phones -->
+    <color name="deep">#114b32</color>
+    <color name="icon_background">#114b32</color>
+</resources>
