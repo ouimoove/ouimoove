@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { ORGANIZER_FEE_PCT, organizerNet } from '../../../utils/helpers.js'
 import { CATEGORIES, CITIES } from '../../../data/events.js'
 import { inputStyle, labelStyle, groupStyle } from './shared.jsx'
 import { Icon } from '../../Icon.jsx'
+import styles from '../OrganizerModal.module.css'
 
 const OTHER_CITY = '__other__'
 
@@ -30,6 +31,8 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
       : [{ name: '', price: '', qty: '100' }]
   )
   const [error,   setError]   = useState('')
+  const uid = useId()
+  const today = new Date().toISOString().slice(0, 10)
   const [loading, setLoading] = useState(false)
 
   const addTicketType    = () => setTicketTypes(tt => [...tt, { name: '', price: '', qty: '100' }])
@@ -50,23 +53,23 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
 
   return (
     <div>
-      <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ ...groupStyle, flex: 2 }}>
-          <label style={labelStyle}>Titre *</label>
-          <input style={inputStyle} placeholder="Ex: Festival de Jazz de Lomé" value={title} onChange={e => setTitle(e.target.value)} maxLength={150} />
+      <div>
+        <div style={groupStyle}>
+          <label style={labelStyle} htmlFor={`${uid}-title`}>Titre *</label>
+          <input id={`${uid}-title`} style={inputStyle} placeholder="Ex: Festival de Jazz de Lomé" value={title} onChange={e => setTitle(e.target.value)} maxLength={150} />
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ ...groupStyle, flex: 1 }}>
-          <label style={labelStyle}>Catégorie</label>
-          <select style={inputStyle} value={category} onChange={e => setCategory(e.target.value)}>
+      <div className={styles.formGrid}>
+        <div style={groupStyle}>
+          <label style={labelStyle} htmlFor={`${uid}-cat`}>Catégorie</label>
+          <select id={`${uid}-cat`} style={inputStyle} value={category} onChange={e => setCategory(e.target.value)}>
             {CATEGORIES.map(c => <option key={c}>{c}</option>)}
           </select>
         </div>
-        <div style={{ ...groupStyle, flex: 1 }}>
-          <label style={labelStyle}>Ville</label>
-          <select style={inputStyle} value={citySelect} onChange={e => { setCitySelect(e.target.value); setCityReqSent(false) }}>
+        <div style={groupStyle}>
+          <label style={labelStyle} htmlFor={`${uid}-city`}>Ville</label>
+          <select id={`${uid}-city`} style={inputStyle} value={citySelect} onChange={e => { setCitySelect(e.target.value); setCityReqSent(false) }}>
             {allCities.map(c => <option key={c} value={c}>{c}</option>)}
             <option value={OTHER_CITY}>Autre ville…</option>
           </select>
@@ -84,7 +87,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
                   disabled={!customCity.trim() || cityReqSent}
                   onClick={async () => {
                     const result = await onRequestCity?.(customCity)
-                    if (result?.ok) { setCityReqSent(true); toast?.('Demande envoyée ! Les admins l\'examineront.', 'success') }
+                    if (result?.ok) { setCityReqSent(true); toast?.('Demande envoyée. Les admins l\'examineront.', 'success') }
                     else toast?.(result?.error || 'Erreur lors de la demande', 'error')
                   }}
                   style={{ flexShrink: 0, padding: '0 14px', borderRadius: 10, border: 'none', background: cityReqSent ? '#e9f4ed' : 'var(--plum)', color: cityReqSent ? 'var(--success)' : '#fff', fontSize: '0.82rem', fontWeight: 600, cursor: (!customCity.trim() || cityReqSent) ? 'not-allowed' : 'pointer', opacity: (!customCity.trim() || cityReqSent) ? 0.6 : 1 }}
@@ -100,35 +103,35 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ ...groupStyle, flex: 1 }}>
-          <label style={labelStyle}>Date *</label>
-          <input style={inputStyle} type="date" value={date} onChange={e => setDate(e.target.value)} />
+      <div className={styles.formGrid}>
+        <div style={groupStyle}>
+          <label style={labelStyle} htmlFor={`${uid}-date`}>Date *</label>
+          <input id={`${uid}-date`} style={inputStyle} type="date" min={initial ? undefined : today} value={date} onChange={e => setDate(e.target.value)} />
         </div>
-        <div style={{ ...groupStyle, flex: 1 }}>
-          <label style={labelStyle}>Heure</label>
-          <input style={inputStyle} type="time" value={time} onChange={e => setTime(e.target.value)} />
+        <div style={groupStyle}>
+          <label style={labelStyle} htmlFor={`${uid}-time`}>Heure</label>
+          <input id={`${uid}-time`} style={inputStyle} type="time" value={time} onChange={e => setTime(e.target.value)} />
         </div>
       </div>
 
       <div style={groupStyle}>
-        <label style={labelStyle}>Lieu *</label>
-        <input style={inputStyle} placeholder="Palais des Congrès, Lomé" value={location} onChange={e => setLocation(e.target.value)} />
+        <label style={labelStyle} htmlFor={`${uid}-place`}>Lieu *</label>
+        <input id={`${uid}-place`} style={inputStyle} placeholder="Palais des Congrès, Lomé" value={location} onChange={e => setLocation(e.target.value)} />
       </div>
 
       <div style={groupStyle}>
-        <label style={labelStyle}>Description</label>
-        <textarea style={{ ...inputStyle, resize: 'vertical' }} rows={3} placeholder="Décrivez votre événement…" value={desc} onChange={e => setDesc(e.target.value)} maxLength={5000} />
+        <label style={labelStyle} htmlFor={`${uid}-desc`}>Description</label>
+        <textarea id={`${uid}-desc`} style={{ ...inputStyle, resize: 'vertical' }} rows={3} placeholder="Décrivez votre événement…" value={desc} onChange={e => setDesc(e.target.value)} maxLength={5000} />
       </div>
 
       <div style={groupStyle}>
-        <label style={labelStyle}>Image de couverture</label>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input style={{ ...inputStyle, flex: 1 }} type="url" placeholder="https://example.com/image.jpg" value={imageUrl} onChange={e => setImageUrl(e.target.value)} />
+        <label style={labelStyle} htmlFor={`${uid}-img`}>Image de couverture</label>
+        <div className={styles.photo}>
+          <input id={`${uid}-img`} style={inputStyle} type="url" placeholder="Lien vers une image" value={imageUrl} onChange={e => setImageUrl(e.target.value)} />
           {onUploadImage && (
-            <label style={{ flexShrink: 0, background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 14px', cursor: 'pointer', fontSize: '0.82rem', color: 'var(--muted)', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Icon name="folder" /> Fichier
-              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
+            <label className={styles.photoPick}>
+              <Icon name="camera" /> Choisir une photo
+              <input type="file" accept="image/*" onChange={async (e) => {
                 const file = e.target.files?.[0]
                 if (!file) return
                 toast?.('Téléchargement…', 'info')
@@ -141,46 +144,42 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
         </div>
         {imageUrl && (
           <img src={imageUrl} alt="Aperçu"
-            style={{ marginTop: 8, width: '100%', height: 120, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }}
+            style={{ marginTop: 8, width: '100%', height: 160, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }}
             onError={e => { e.currentTarget.style.display = 'none' }} />
         )}
       </div>
 
-      {/* Private toggle */}
-      <div
-        onClick={() => setIsPrivate(v => !v)}
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: isPrivate ? 'rgba(139,34,118,.12)' : 'var(--bg3)', border: `1px solid ${isPrivate ? 'var(--purple)' : 'var(--border)'}`, borderRadius: 10, padding: '12px 14px', marginBottom: 14, cursor: 'pointer', transition: 'background-color .16s, border-color .16s, color .16s', userSelect: 'none' }}
-      >
-        <div>
-          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: isPrivate ? 'var(--purple3)' : 'var(--text)' }}><Icon name="lock" /> Événement privé</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: 2 }}>
-            {isPrivate ? 'Visible uniquement par les personnes invitées' : 'Visible par tous les utilisateurs'}
-          </div>
-        </div>
-        <div style={{ width: 44, height: 24, borderRadius: 99, background: isPrivate ? 'var(--purple)' : 'var(--bg2)', border: '1px solid var(--border)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
-          <div style={{ position: 'absolute', top: 2, left: isPrivate ? 22 : 2, width: 18, height: 18, borderRadius: '50%', background: '#fff', transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
-        </div>
-      </div>
+      <button type="button" role="switch" aria-checked={isPrivate} className={styles.switch} onClick={() => setIsPrivate(v => !v)}>
+        <span>
+          <b>Événement privé</b>
+          <small>{isPrivate ? 'Visible uniquement par les personnes invitées' : 'Visible par tout le monde'}</small>
+        </span>
+        <i aria-hidden="true" />
+      </button>
 
-      <p style={{ fontSize: '0.82rem', color: 'var(--muted)', marginBottom: 8, fontWeight: 500 }}>Types de billets</p>
+      <h3 className={styles.sectionTitle}>Types de billets</h3>
       {ticketTypes.map((t, i) => (
-        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <input style={{ ...inputStyle, flex: 2 }} placeholder="Nom (ex: Standard)" value={t.name} onChange={e => updateTicket(i, 'name', e.target.value)} />
-          <input style={{ ...inputStyle, flex: 1 }} placeholder="Prix FCFA" type="number" min="0" value={t.price} onChange={e => updateTicket(i, 'price', e.target.value)} />
-          <input style={{ ...inputStyle, flex: 1 }} placeholder="Qté" type="number" min="1" value={t.qty} onChange={e => updateTicket(i, 'qty', e.target.value)} />
+        <div key={i} className={styles.ticketType}>
+          <label>Nom
+            <input style={inputStyle} placeholder="Ex. Standard, VIP" value={t.name} onChange={e => updateTicket(i, 'name', e.target.value)} />
+          </label>
+          <label>Prix (FCFA)
+            <input style={inputStyle} placeholder="0 = gratuit" type="number" inputMode="numeric" min="0" value={t.price} onChange={e => updateTicket(i, 'price', e.target.value)} />
+          </label>
+          <label>Quantité
+            <input style={inputStyle} type="number" inputMode="numeric" min="1" value={t.qty} onChange={e => updateTicket(i, 'qty', e.target.value)} />
+          </label>
           {ticketTypes.length > 1 && (
-            <button onClick={() => removeTicketType(i)} style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--danger)', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', fontSize: '0.85rem', flexShrink: 0 }}>✕</button>
+            <button type="button" className={styles.removeType} onClick={() => removeTicketType(i)} aria-label={`Supprimer le billet ${t.name || i + 1}`}><Icon name="trash" size={18} /></button>
           )}
         </div>
       ))}
-      <button onClick={addTicketType} style={{ background: 'transparent', border: '1px dashed var(--border)', color: 'var(--muted)', borderRadius: 10, width: '100%', padding: '7px 0', cursor: 'pointer', fontSize: '0.82rem', marginBottom: 12 }}>
-        + Ajouter un type de billet
-      </button>
+      <button type="button" className={styles.addType} onClick={addTicketType}><Icon name="plus" size={18} /> Ajouter un type de billet</button>
 
       {/* Commission notice — what the organizer actually receives per ticket */}
-      <div style={{ background: 'rgba(244,154,14,.08)', border: '1px solid rgba(244,154,14,.35)', borderRadius: 10, padding: '10px 14px', marginBottom: 18, fontSize: '0.8rem', lineHeight: 1.5 }}>
-        <div style={{ fontWeight: 600, color: 'var(--text)' }}><Icon name="idea" /> Commission OuiMoove : {ORGANIZER_FEE_PCT}% par billet vendu</div>
-        <div style={{ color: 'var(--muted)' }}>Prélevée sur vos recettes (frais de paiement inclus). Les billets gratuits ne sont pas facturés.</div>
+      <div style={{ background: 'rgba(244,154,14,.08)', border: '1px solid rgba(244,154,14,.35)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, fontSize: '0.875rem', lineHeight: 1.5 }}>
+        <div style={{ fontWeight: 600, color: 'var(--text)' }}><Icon name="idea" /> Commission OuiMoove : {ORGANIZER_FEE_PCT} % par billet vendu</div>
+        <div style={{ color: 'var(--text2)' }}>Prélevée sur vos recettes (frais de paiement inclus). Les billets gratuits ne sont pas facturés.</div>
         {ticketTypes.some(t => Number(t.price) > 0) && (
           <div style={{ marginTop: 6, color: 'var(--text)' }}>
             {ticketTypes.filter(t => Number(t.price) > 0).map((t, i) => (
@@ -190,20 +189,11 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel, onUploadIm
         )}
       </div>
 
-      {error && <p style={{ color: 'var(--danger)', fontSize: '0.82rem', marginBottom: 12 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: '0.9375rem', marginBottom: 12 }}>{error}</p>}
 
-      <div style={{ display: 'flex', gap: 10 }}>
-        {onCancel && (
-          <button onClick={onCancel} style={{ flex: 1, background: 'transparent', border: '1px solid var(--border)', color: 'var(--muted)', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', cursor: 'pointer' }}>
-            Annuler
-          </button>
-        )}
-        <button
-          onClick={submit} disabled={loading}
-          style={{ flex: 2, background: 'var(--orange)', color: 'var(--plum)', border: 'none', borderRadius: 10, padding: '10px 0', fontSize: '0.88rem', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
-        >
-          {loading ? 'En cours…' : submitLabel}
-        </button>
+      <div className={styles.formActions}>
+        {onCancel && <button type="button" className={styles.secondary} onClick={onCancel}>Annuler</button>}
+        <button type="button" className={styles.primary} onClick={submit} disabled={loading}>{loading ? 'En cours…' : submitLabel}</button>
       </div>
     </div>
   )

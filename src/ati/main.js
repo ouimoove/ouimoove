@@ -135,16 +135,21 @@ function drawTree() {
   const mine = me()
   stage.innerHTML = `<svg width="1" height="1" aria-hidden="true"><g fill="none" stroke="var(--wood)" stroke-linecap="round">${br}</g><g fill="var(--sprig)">${lf}</g></svg>${
     ids.sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x).map((i) => `<button class="node${people[i].gone ? ' gone' : ''}${i === sel ? ' sel' : ''}" data-open="${esc(i)}" style="left:${pos[i].x}px;top:${pos[i].y}px">${face(people[i])}<b>${esc(shown(people[i]))}</b><small>${esc([i === mine ? t('Vous', 'You') : '', years(people[i])].filter(Boolean).join(', '))}</small></button>`).join('')}`
-  if (!fitted && view === 'arbre') { fit(false); fitted = true }
+  if (!fitted && view === 'arbre') { fit(false); fitted = true; if (cam.k < 0.27 && map.pos[mine]) { cam.k = 0.27; centre(mine, 0.27, false) } }
 }
 function move(ease) {
   const s = $('#stage')
   s.classList.toggle('ease', !!ease)
   s.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`
+  // Names grow as the tree shrinks, so they stay about 11px on screen.
+  s.style.setProperty('--name', `${Math.max(19, Math.min(40, 11 / cam.k))}px`)
+  s.classList.toggle('far', cam.k < 0.6)
 }
+// Up to 700px wide the profile is a sheet over the tree (style.css); above
+// that it sits beside it.
 function room() {
   const el = $('#tree')
-  return { w: el.clientWidth, h: el.clientHeight * (!$('#panel').hidden && window.innerWidth <= 860 ? 0.32 : 1) }
+  return { w: el.clientWidth, h: el.clientHeight * (!$('#panel').hidden && window.innerWidth <= 700 ? 0.32 : 1) }
 }
 let fitW = 0 // width the tree was last fitted to
 function fit(ease = true) {
@@ -156,20 +161,20 @@ function fit(ease = true) {
   const x0 = lim(Math.min, 'x') - 110
   const x1 = lim(Math.max, 'x') + 110
   const y0 = lim(Math.min, 'y') - 60
-  const y1 = lim(Math.max, 'y') + 250
+  const y1 = lim(Math.max, 'y') + 270
   cam.k = Math.max(0.12, Math.min(1.25, r.w / (x1 - x0), (r.h - 64) / (y1 - y0)))
   cam.x = (r.w - (x0 + x1) * cam.k) / 2
   cam.y = (r.h - 64 - (y0 + y1) * cam.k) / 2 + 4
   move(ease)
 }
-function centre(id) {
+function centre(id, least = 0.75, ease = true) {
   const p = map?.pos[id]
   if (!p || view !== 'arbre') return
   const r = room()
-  cam.k = Math.max(cam.k, 0.75)
+  cam.k = Math.max(cam.k, least)
   cam.x = r.w / 2 - p.x * cam.k
   cam.y = r.h / 2 - (p.y + 120) * cam.k
-  move(true)
+  move(ease)
 }
 function zoom(f, x, y) {
   const k = Math.max(0.12, Math.min(2.5, cam.k * f))
@@ -387,7 +392,7 @@ function chrome() {
     $('#note button').hidden = false
   }
   if (demo) {
-    $('#note span').textContent = t('Famille inventée. Rien n’est enregistré ici.', 'Invented family. Nothing here is saved.')
+    $('#note span').textContent = t('Exemple : rien n’est enregistré.', 'Example: nothing is saved.')
     $('#note button').hidden = false
     $('#note button').textContent = t('Quitter l’exemple', 'Leave the example')
   }

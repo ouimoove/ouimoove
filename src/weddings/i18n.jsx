@@ -22,7 +22,8 @@ export function LangProvider({ children, initial }) {
     document.documentElement.lang = l
   }, [])
   const value = useMemo(() => {
-    const tx = (fr, en) => (lang === 'en' ? en : fr)
+    // French keeps « : ; ? ! » with the word before them, never alone on a line.
+    const tx = (fr, en) => (lang === 'en' ? en : typeof fr === 'string' ? fr.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : fr)
     const L = (obj) => (obj == null ? '' : typeof obj === 'string' ? obj : obj[lang] ?? obj.fr ?? '')
     return {
       lang, setLang, tx, L,

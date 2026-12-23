@@ -1,8 +1,8 @@
-import { Modal, ModalHeader, ModalBody } from '../Modal.jsx'
+import { Modal, ModalHeader, ModalBody, ModalFooter } from '../Modal.jsx'
 import styles from './CartModal.module.css'
 import { Icon } from '../Icon.jsx'
 
-export function CartModal({ open, cart, cartTotal, onClose, onRemove, onCheckout }) {
+export function CartModal({ open, cart, cartTotal, onClose, onRemove, onCheckout, onBrowse }) {
   return (
     <Modal open={open} onClose={onClose}>
       <ModalHeader title="Panier" />
@@ -11,6 +11,7 @@ export function CartModal({ open, cart, cartTotal, onClose, onRemove, onCheckout
           <div className={styles.empty}>
             <div className={styles.emptyIcon}><Icon name="cart" /></div>
             <p>Votre panier est vide</p>
+            <button type="button" className={styles.browseBtn} onClick={onBrowse}>Voir les événements</button>
           </div>
         ) : (
           <>
@@ -23,18 +24,21 @@ export function CartModal({ open, cart, cartTotal, onClose, onRemove, onCheckout
                   </div>
                   <div className={styles.right}>
                     <span className={styles.price}>{(item.price * item.qty).toLocaleString('fr-FR')} FCFA</span>
-                    <button className={styles.removeBtn} onClick={() => onRemove(item.id)} aria-label="Retirer du panier"><Icon name="x" size="0.95rem" /></button>
+                    <button className={styles.removeBtn} onClick={() => onRemove(item.id)} aria-label={`Retirer ${item.ticketName}, ${item.eventTitle}`}><Icon name="x" size="0.95rem" /></button>
                   </div>
                 </div>
               ))}
             </div>
-            <div className={styles.totalRow}>
-              <span>Total</span>
-              <span className={styles.total}>{cartTotal.toLocaleString('fr-FR')} FCFA</span>
-            </div>
-            <button className={styles.checkoutBtn} onClick={onCheckout}>
-              Passer à la caisse →
-            </button>
+            <button type="button" className={styles.addMore} onClick={onBrowse}><Icon name="plus" size={18} /> Ajouter d'autres billets</button>
+            <ModalFooter>
+              <div className={styles.totalRow}>
+                <span>Total</span>
+                <span className={styles.total}>{cartTotal.toLocaleString('fr-FR')} FCFA</span>
+              </div>
+              <button type="button" className={styles.checkoutBtn} onClick={onCheckout}>
+                Passer au paiement <Icon name="arrow" size={18} />
+              </button>
+            </ModalFooter>
           </>
         )}
       </ModalBody>

@@ -153,6 +153,7 @@ export function Wizard() {
 
       {step === 2 && (
         <div className={s.stack}>
+          <p className={s.muted}>{tx('Touchez une étape pour la retirer ou la remettre.', 'Tap a step to leave it out or put it back.')}</p>
           <div className={s.optionGrid}>
             {STEP_KINDS.map((k) => {
               const on = !!a.steps[k]?.on
@@ -165,6 +166,7 @@ export function Wizard() {
                     <span className={s.optionTitle}>{L(STEPS[k])}{term && L(term) !== L(STEPS[k]) && <span className={s.muted} style={{ fontWeight: 500 }}> · {L(term)}</span>}</span>
                     <span className={s.optionText} style={{ display: 'block' }}>{L(STEPS[k].blurb)}</span>
                   </span>
+                  <span className={s.optionTick} aria-hidden="true">{on && <Icon glyph="✓" />}</span>
                 </button>
               )
             })}
@@ -290,7 +292,7 @@ function Summary({ plan, answers, isLocal }) {
       <p className={s.muted}>{tx('Voici ce que Ouimoove a préparé. Tout reste modifiable.', 'Here is what Ouimoove prepared. Everything stays editable.')}</p>
       <div className={s.summary}>
         <div className={s.stat}><div className={s.statVal}>{events.length}</div><div className={s.statLabel}>{tx('étapes', 'steps')}</div></div>
-        <div className={s.stat}><div className={s.statVal}>{plan.tasks.length}</div><div className={s.statLabel}>{tx('tâches datées', 'dated tasks')}</div></div>
+        <div className={s.stat}><div className={s.statVal}>{plan.tasks.length}</div><div className={s.statLabel}>{plan.tasks.some((t) => t.due_date) ? tx('tâches datées', 'dated tasks') : tx('tâches', 'tasks')}</div></div>
         <div className={s.stat}><div className={s.statVal}>{plan.dowry.length}</div><div className={s.statLabel}>{tx('articles de dot à valider', 'dowry items to confirm')}</div></div>
         <div className={s.stat}><div className={s.statVal}>{plan.wedding.guest_target}</div><div className={s.statLabel}>{tx('invités visés', 'target guests')}</div></div>
       </div>

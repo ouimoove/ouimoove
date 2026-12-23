@@ -67,3 +67,13 @@ export function dateParts(date) {
   if (!m) return { day: '', mon: '' }
   return { day: String(Number(m[3])), mon: MONTHS_FR[Number(m[2]) - 1] || '' }
 }
+
+// Search that forgives accents, capitals and word order: "jazz lome" finds
+// "Soirée Jazz" in Lomé. Every word typed must appear in one of the fields.
+const plain = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function matchesSearch(query, fields) {
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const text = fields.map(plain).join(' ')
+  return words.every((w) => text.includes(w))
+}

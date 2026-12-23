@@ -63,22 +63,31 @@ button.arch:focus-visible { outline: 3px solid var(--purple); outline-offset: 4p
   display: flex; flex-direction: column; gap: 16px;
 }
 .searchBar {
-  display: flex; gap: 8px; align-items: center;
-  background: var(--bg3); border: 1px solid transparent; border-radius: 12px;
-  padding: 4px 4px 4px 16px; transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out);
+  display: flex; gap: 8px; align-items: stretch;
 }
-.searchBar:focus-within { border-color: var(--purple); background: #fff; }
+.searchField {
+  flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center;
+  background: var(--bg3); border: 1px solid transparent; border-radius: 12px;
+  padding: 0 4px 0 16px; transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out);
+}
+.searchField:focus-within { border-color: var(--purple); background: #fff; }
+.clear {
+  flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.clear:hover { color: var(--text); background: rgba(42,21,48,.06); }
 .searchIcon { color: var(--muted); display: inline-flex; }
-.searchInput { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-size: 1rem; height: 40px; }
+.searchInput { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text); font-size: 1rem; height: 46px; -webkit-appearance: none; appearance: none; }
+.searchInput::-webkit-search-cancel-button { display: none; }
 .searchInput::placeholder { color: var(--muted); }
 .searchSelect {
-  background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
-  height: 40px; padding: 0 12px; font-size: .9375rem; outline: none; cursor: pointer;
+  background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  height: 48px; padding: 0 12px; font-size: 1rem; cursor: pointer;
 }
 .pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill {
   display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap;
-  height: 36px; padding: 0 14px; border-radius: var(--pill); font-size: .875rem; font-weight: 500;
+  height: 40px; padding: 0 14px; border-radius: var(--pill); font-size: .9375rem; font-weight: 500;
   border: 1px solid var(--line); background: #fff; color: var(--text2);
   transition: background-color .16s var(--ease-out), border-color .16s var(--ease-out), color .16s var(--ease-out);
 }
@@ -86,6 +95,16 @@ button.arch:focus-visible { outline: 3px solid var(--purple); outline-offset: 4p
 .pill:hover { border-color: #d6cdc3; color: var(--text); }
 .pill.active { background: var(--plum); color: #fff; border-color: var(--plum); }
 .pill.active svg { color: rgba(255,255,255,.75); }
+
+/* phones only: unfolds budget and sort */
+.moreBtn {
+  display: none; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 4px; cursor: pointer;
+  background: transparent; border: 0; border-top: 1px solid var(--line); color: var(--text); font-size: .9375rem; font-weight: 500;
+}
+.moreBtn svg { color: var(--muted); }
+.moreDot { min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--purple); color: #fff; font-size: .75rem; }
+.moreArrow { margin-left: auto; transform: rotate(90deg); transition: transform .2s var(--ease-out); }
+.moreArrowOpen { transform: rotate(-90deg); }
 
 .controls { display: flex; gap: 16px 32px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
 
@@ -110,14 +129,14 @@ button.arch:focus-visible { outline: 3px solid var(--purple); outline-offset: 4p
 .sort { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; margin-left: auto; }
 .sortSelect {
   background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
-  height: 36px; padding: 0 12px; outline: none; cursor: pointer; font-size: .875rem;
+  height: 40px; padding: 0 12px; cursor: pointer; font-size: .9375rem;
 }
 
-/* ── Entry-point tiles (organizers / weddings) ── */
-.tiles { max-width: 1160px; margin: 16px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+/* ── Entry-point tiles (organizers / weddings / family), after the events ── */
+.tiles { max-width: 1224px; margin: 0 auto; padding: 0 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .tile {
   display: flex; align-items: center; gap: 16px; cursor: pointer; text-align: left;
-  background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; font-family: inherit;
   transition: border-color .16s var(--ease-out);
 }
 .tile:hover { border-color: #d6cdc3; }
@@ -136,26 +155,59 @@ button.arch:focus-visible { outline: 3px solid var(--purple); outline-offset: 4p
 .rise { animation: heroRise .45s var(--ease-out) backwards; animation-delay: calc(var(--i) * 50ms); }
 
 /* ── Responsive ── */
-@media (max-width: 900px) {
-  .hero { padding: 40px 20px 32px; }
-  .top { grid-template-columns: 1fr; gap: 40px; }
-  .visual { height: 380px; max-width: 440px; width: 100%; margin: 0 auto; }
-  .archArt { font-size: 6rem; }
+/* Tablet: still side by side, with a narrower picture */
+@media (max-width: 1024px) {
+  .hero { padding: 48px 24px 32px; }
+  .top { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 32px; }
+  .heading { font-size: clamp(2.25rem, 5vw, 3rem); }
+  .sub { font-size: 1.0625rem; }
+  .visual { height: 400px; }
+  .archArt { font-size: 5.5rem; }
   .finder { margin-top: 40px; padding: 16px; }
-  .sort { margin-left: 0; }
+  .tiles { padding: 0 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile { flex-direction: column; align-items: flex-start; }
+  .tileGo { display: none; }
 }
-@media (max-width: 520px) {
-  .heading { font-size: clamp(2.25rem, 10vw, 2.75rem); }
-  .sub { font-size: 1rem; }
-  .btnPrimary, .btnGhost { width: 100%; justify-content: center; }
-  .actions { width: 100%; }
-  .searchBar { flex-wrap: wrap; padding: 4px 12px; }
-  .searchSelect { width: 100%; margin-bottom: 8px; }
-  .visual { height: 300px; }
+/* Phone: one column, events reachable without a long scroll */
+@media (max-width: 767px) {
+  .hero { padding: 28px 16px 8px; }
+  .top { grid-template-columns: 1fr; gap: 24px; }
+  .copy { gap: 14px; }
+  .heading { font-size: clamp(2rem, 9vw, 2.75rem); max-width: 16ch; }
+  .sub { font-size: 1rem; line-height: 1.5; }
+  .visual { height: 240px; }
+  .arch { border-radius: 20px; }
   .archArt { font-size: 4.5rem; }
   .archCaption { padding: 72px 16px 16px; }
   .archText strong { font-size: 1.25rem; }
-  .tile { padding: 16px; }
+  .finder { margin-top: 24px; gap: 12px; }
+  .sort { margin-left: 0; }
+  /* one row to swipe, running off the edge of the card so it reads as more */
+  .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pill { flex: none; scroll-snap-align: center; }
+  .tiles { padding: 0 16px; gap: 12px; grid-template-columns: 1fr; }
+  .tile { padding: 16px; flex-direction: row; align-items: center; }
+  .tileGo { display: inline-flex; }
+}
+@media (max-width: 520px) {
+  .actions { width: 100%; }
+  .btnPrimary, .btnGhost { width: 100%; justify-content: center; }
+  .searchBar { flex-direction: column; }
+  .searchSelect { width: 100%; }
+  .finder { padding-bottom: 8px; }
+  .moreBtn { display: flex; }
+  .controls { padding-bottom: 8px; flex-direction: column; align-items: stretch; }
+  .controlsShut { display: none; }
+  .price { max-width: none; flex: none; }
+  .sort { justify-content: space-between; }
+  .sortSelect { height: 44px; }
+}
+@media (pointer: coarse) {
+  .pill { height: 44px; }
+  .range { height: 8px; }
+  .range::-webkit-slider-thumb { width: 28px; height: 28px; }
+  .range::-moz-range-thumb { width: 26px; height: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rise { animation: none; }

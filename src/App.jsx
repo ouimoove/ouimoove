@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { useStore } from './hooks/useStore.js'
 import { useToast } from './hooks/useToast.js'
 import { useCheckoutFlow } from './hooks/actions/useCheckoutFlow.js'
@@ -8,13 +8,14 @@ import { useProfileActions } from './hooks/actions/useProfileActions.js'
 import { useTicketActions } from './hooks/actions/useTicketActions.js'
 import { useInvitationFlow } from './hooks/actions/useInvitationFlow.js'
 import { Navbar } from './components/Navbar.jsx'
-import { Hero } from './components/Hero.jsx'
+import { Hero, EntryTiles } from './components/Hero.jsx'
 import { EventGrid } from './components/EventGrid.jsx'
 import { Footer } from './components/Footer.jsx'
 import { HowItWorks, FaqSection, CtaBand } from './components/HomeSections.jsx'
 import { Toast } from './components/Toast.jsx'
 import { DEMO } from './data/demoEvents.js'
 import { navigate } from './weddings/router.js'
+import { openWindowEntry, closeWindowEntry, onBackFromWindow } from './utils/windowHistory.js'
 
 // Every modal below is code-split: none of it is needed for first paint
 // (Navbar/Hero/EventGrid above stay eagerly bundled since that's the page
@@ -70,18 +71,42 @@ function App() {
   // (via `modal`) and keeps its lazy chunk mounted from then on — closing
   // afterward only hides it (same as the pre-split always-mounted
   // components did), so no modal loses its internal state on close.
-  const open = (m) => {
+  // Each open window also gets a browser-history entry, so the phone's Back
+  // button closes it instead of leaving the app (see utils/windowHistory.js).
+  const open = (m, params) => {
+    openWindowEntry(params)
     setModal(m)
     setOpenedModals((prev) => (prev.has(m) ? prev : new Set(prev).add(m)))
   }
-  const close = () => setModal(null)
+  const close = () => {
+    closeWindowEntry()
+    setModal(null)
+  }
+  const modalRef = useRef(null)
+  modalRef.current = modal
+
+  // An event page left to sign in: come back to it (with the tickets already
+  // chosen) instead of dropping the visitor on the home page.
+  const resumeEvent = useRef(false)
+  const closeAuth = () => {
+    const back = resumeEvent.current && selectedEventId
+    resumeEvent.current = false
+    if (back) open('event', { event: selectedEventId })
+    else close()
+  }
+
+  useEffect(() => onBackFromWindow(() => {
+    if (modalRef.current === 'onboarding') localStorage.setItem('om_onboarded', '1')
+    resumeEvent.current = false
+    setModal(null)
+  }), [])
 
   // ── Action hooks — each owns the toast-then-branch wiring for one modal
   // (or a small cluster of closely related modals) instead of it living
   // inline here. App.jsx's own job is routing: which modal is open, and
   // wiring URL/lifecycle events to the right handler below.
   const checkout   = useCheckoutFlow(store, toast, { open, close })
-  const authActions = useAuthActions(store, toast, { close })
+  const authActions = useAuthActions(store, toast, { close: closeAuth })
   const organizerActions = useOrganizerActions(store, toast, { setCities })
   const profileActions   = useProfileActions(store, toast, { close })
   const ticketActions    = useTicketActions(store, toast)
@@ -169,7 +194,7 @@ function App() {
     const found = catalog.find((e) => e.id === id || e.slug === id)
     if (!found) return
     setSelectedEventId(found.id)
-    open('event')
+    open('event', { event: id })
   }, [catalog.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── First-visit onboarding ─────────────────────────────────
@@ -179,8 +204,7 @@ function App() {
     if (hasFlow) return
     if (!localStorage.getItem('om_onboarded')) {
       const t = setTimeout(() => {
-        setModal(m => m ?? 'onboarding')
-        setOpenedModals((prev) => (prev.has('onboarding') ? prev : new Set(prev).add('onboarding')))
+        if (!modalRef.current) open('onboarding')
       }, 600)
       return () => clearTimeout(t)
     }
@@ -192,7 +216,11 @@ function App() {
   }
 
   const requireAuth = (then) => {
-    if (!store.user) { open('login'); return false }
+    if (!store.user) {
+      resumeEvent.current = modal === 'event'
+      open('login')
+      return false
+    }
     then()
     return true
   }
@@ -201,17 +229,7 @@ function App() {
 
   const openEvent = (id) => {
     setSelectedEventId(id)
-    open('event')
-    const url = new URL(window.location.href)
-    url.searchParams.set('event', id)
-    window.history.pushState({}, '', url)
-  }
-
-  const closeEvent = () => {
-    close()
-    const url = new URL(window.location.href)
-    url.searchParams.delete('event')
-    window.history.replaceState({}, '', url)
+    open('event', { event: id })
   }
 
   const handleToggleFav = async (eventId) => {
@@ -234,13 +252,24 @@ function App() {
   // Ouimoove Weddings is its own area of the app (see main.jsx).
   const openWeddings = () => navigate('/mariage')
 
-  const handleLogoClick = () => {
+  const clearFilters = () => {
     setSearch('')
     setFilterCity('')
     setFilterCategory('')
-    setSortBy('date')
     setMaxPrice(null)
+  }
+
+  const handleLogoClick = () => {
+    clearFilters()
+    setSortBy('date')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // From an empty cart, ticket list or favourites: straight to what's on.
+  const browseEvents = () => {
+    close()
+    // after the window has closed, once the page can scroll again
+    setTimeout(() => document.getElementById('evenements')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
   // My listings (to show "en vente" badge on tickets)
@@ -250,6 +279,8 @@ function App() {
 
   return (
     <>
+      <a className="skip" href="#contenu">Aller au contenu</a>
+
       <Navbar
         user={store.user}
         cartCount={store.cartCount}
@@ -269,6 +300,7 @@ function App() {
         onWeddings={openWeddings}
       />
 
+      <main id="contenu" tabIndex={-1}>
       <Hero
         search={search}           setSearch={setSearch}
         filterCity={filterCity}   setFilterCity={setFilterCity}
@@ -278,7 +310,6 @@ function App() {
         maxPrice={maxPrice}       setMaxPrice={setMaxPrice}
         onOpenEvent={openEvent}
         onCreateEvent={handleCreateEvent}
-        onWeddings={openWeddings}
       />
 
       <EventGrid
@@ -294,14 +325,18 @@ function App() {
         sortBy={sortBy}
         onOpenEvent={openEvent}
         onToggleFav={handleToggleFav}
+        onClearFilters={clearFilters}
       />
+
+      <EntryTiles onCreateEvent={handleCreateEvent} onWeddings={openWeddings} />
 
       <Suspense fallback={null}>
         {/* ── Auth ── */}
         {['login', 'signup', 'forgot', 'reset'].some((m) => openedModals.has(m)) && (
           <AuthModal
             mode={['login', 'signup', 'forgot', 'reset'].includes(modal) ? modal : null}
-            onClose={close}
+            reason={resumeEvent.current ? 'Pour acheter vos billets. Votre sélection est gardée.' : undefined}
+            onClose={closeAuth}
             onSwitch={(m) => open(m)}
             onLogin={authActions.onLogin}
             onSignup={authActions.onSignup}
@@ -316,8 +351,12 @@ function App() {
           <EventDetailModal
             open={modal === 'event'}
             event={selectedEvent}
-            onClose={closeEvent}
-            onAddToCart={(selections) => requireAuth(() => checkout.handleAddToCart(selectedEvent, selections))}
+            onClose={close}
+            onAddToCart={(selections) => {
+              let added = false
+              requireAuth(() => { added = checkout.handleAddToCart(selectedEvent, selections) })
+              return added
+            }}
             toast={toast}
           />
         )}
@@ -330,6 +369,7 @@ function App() {
             cartTotal={store.cartTotal}
             onClose={close}
             onRemove={(id) => { store.removeFromCart(id); toast('Retiré du panier', 'info') }}
+            onBrowse={browseEvents}
             onCheckout={() => open('checkout')}
           />
         )}
@@ -350,6 +390,7 @@ function App() {
           <MyTicketsModal
             open={modal === 'tickets'}
             purchases={demo ? DEMO.purchases() : store.myPurchases}
+            onBrowse={browseEvents}
             myListings={myListings}
             onClose={close}
             toast={toast}
@@ -364,6 +405,7 @@ function App() {
             open={modal === 'favorites'}
             events={catalog}
             favorites={demo ? DEMO.favorites : store.favorites}
+            onBrowse={browseEvents}
             onClose={close}
             onOpenEvent={openEvent}
             onToggleFav={handleToggleFav}
@@ -539,6 +581,7 @@ function App() {
       <HowItWorks />
       <FaqSection onContact={() => open('contact')} />
       <CtaBand onCreateEvent={handleCreateEvent} onWeddings={openWeddings} />
+      </main>
 
       <Footer
         onHowItWorks={() => open('onboarding')}

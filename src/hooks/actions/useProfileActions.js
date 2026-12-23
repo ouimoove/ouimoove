@@ -20,7 +20,7 @@ export function useProfileActions(store, toast, { close }) {
 
   const onSubmitVerification = async (file) => {
     const result = await store.submitVerification(file)
-    if (result?.ok) toast('Document envoyé ! Vérification en cours.', 'success')
+    if (result?.ok) toast('Document envoyé. Vérification en cours.', 'success')
     else toast(result?.error || 'Erreur lors de l\'envoi.', 'error')
     return result
   }

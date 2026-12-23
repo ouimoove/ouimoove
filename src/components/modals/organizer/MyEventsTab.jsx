@@ -18,13 +18,13 @@ export function MyEventsTab({ myEvents, onDelete, onEdit, loading, errors }) {
 
   return (
     <div className={styles.eventList}>
-      {myEvents.map((e, i) => {
+      {myEvents.map((e) => {
         const isPast = e.date < today
         const total = e.tickets.reduce((a, t) => a + (t.total || 0), 0)
         const sold = e.tickets.reduce((a, t) => a + (t.sold || 0), 0)
         const pct = total ? Math.min(100, Math.round((sold / total) * 100)) : 0
         return (
-          <div key={e.id} className={[styles.eventRow, isPast ? styles.eventPast : ''].join(' ')} style={{ '--i': i }}>
+          <div key={e.id} className={[styles.eventRow, isPast ? styles.eventPast : ''].join(' ')}>
             <DateStub date={e.date} size="sm" className={styles.eventTile} />
             <div className={styles.eventInfo}>
               <div className={styles.eventTop}>
@@ -37,12 +37,14 @@ export function MyEventsTab({ myEvents, onDelete, onEdit, loading, errors }) {
               </div>
               <div className={styles.sold} title={`${pct}% vendus`}><i style={{ width: `${pct}%` }} /></div>
             </div>
-            <button className={styles.iconBtn} onClick={() => onEdit(e)} aria-label={`Modifier ${e.title}`}><Icon name="pencil" /></button>
-            <button
-              className={`${styles.iconBtn} ${styles.iconDanger}`}
-              onClick={() => { if (window.confirm('Supprimer cet événement ?')) onDelete(e.id) }}
-              aria-label={`Supprimer ${e.title}`}
-            ><Icon name="trash" /></button>
+            <div className={styles.rowActs}>
+              <button className={styles.rowBtn} onClick={() => onEdit(e)} aria-label={`Modifier ${e.title}`}><Icon name="pencil" /> Modifier</button>
+              <button
+                className={`${styles.rowBtn} ${styles.rowDanger}`}
+                onClick={() => { if (window.confirm(`Supprimer « ${e.title} » ?`)) onDelete(e.id) }}
+                aria-label={`Supprimer ${e.title}`}
+              ><Icon name="trash" /> Supprimer</button>
+            </div>
           </div>
         )
       })}

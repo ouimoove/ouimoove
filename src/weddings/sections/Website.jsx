@@ -57,6 +57,8 @@ export function Website() {
     show_hashtag: site.show_hashtag !== false,
     site_lang: wedding.lang || 'fr',
   }))
+  // The address we suggest is not a change the couple made.
+  const [suggested] = useState(() => slugify(f.slug))
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [qr, setQr] = useState('')
@@ -70,10 +72,10 @@ export function Website() {
     slug, theme: f.theme, cover_url: f.cover_url, welcome: f.welcome, story: f.story, dress_code: f.dress_code, gifts: f.gifts,
     contact: f.contact, rsvp_open: f.rsvp_open, rsvp_deadline: f.rsvp_deadline, show_hashtag: f.show_hashtag, site_lang: f.site_lang,
   }) !== JSON.stringify({
-    slug: wedding.slug || '', theme: site.theme || 'plum', cover_url: site.cover_url || '', welcome: site.welcome || '', story: site.story || '',
+    slug: wedding.slug || suggested, theme: site.theme || 'plum', cover_url: site.cover_url || '', welcome: site.welcome || '', story: site.story || '',
     dress_code: site.dress_code || '', gifts: site.gifts || '', contact: site.contact || '', rsvp_open: site.rsvp_open !== false,
     rsvp_deadline: site.rsvp_deadline || '', show_hashtag: site.show_hashtag !== false, site_lang: wedding.lang || 'fr',
-  }), [f, slug, wedding, site])
+  }), [f, slug, suggested, wedding, site])
 
   useEffect(() => {
     if (!liveUrl) { setQr(''); return }
@@ -216,7 +218,7 @@ export function Website() {
                 <input type="checkbox" checked={!!e.show_on_site} onChange={() => update('events', e.id, { show_on_site: !e.show_on_site })} style={{ width: 18, height: 18, accentColor: 'var(--purple)' }} />
                 <span aria-hidden="true"><Icon glyph={eventIcon(e)} /></span>
                 <span className={s.grow}>{stepTitle(e, lang, wedding.bride_culture)}</span>
-                <span className={s.tiny + ' ' + s.muted}>{e.event_date ? date(e.event_date) : tx('date à fixer', 'date to set')}{e.kind === 'honeymoon' || e.kind === 'knocking' ? ` · ${tx('privé par défaut', 'private by default')}` : ''}</span>
+                <span className={cx(s.tiny, s.muted, s.wrapEnd)}>{e.event_date ? date(e.event_date) : tx('date à fixer', 'date to set')}{e.kind === 'honeymoon' || e.kind === 'knocking' ? ` · ${tx('privé par défaut', 'private by default')}` : ''}</span>
               </label>
             ))}
           </div>
@@ -242,7 +244,7 @@ export function Website() {
       </fieldset>
 
       {canEdit && dirty && (
-        <div className={cx(s.banner, s.bannerWarn)} style={{ position: 'sticky', bottom: 12 }}>
+        <div className={cx(s.banner, s.bannerWarn, s.saveBar)}>
           <span>{tx('Modifications non enregistrées.', 'Unsaved changes.')}</span>
           <Btn size="sm" variant="primary" disabled={busy} onClick={() => save(null)}>{tx('Enregistrer', 'Save')}</Btn>
         </div>

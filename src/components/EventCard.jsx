@@ -32,7 +32,8 @@ export function EventCard({ event, isFav, onOpen, onToggleFav, index = 0 }) {
         <button
           className={[styles.favBtn, isFav ? styles.favActive : ''].join(' ')}
           onClick={(e) => { e.stopPropagation(); onToggleFav(event.id) }}
-          aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-pressed={isFav}
+          aria-label={`${isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${event.title}`}
         >
           <Icon name="heart" size="1.05rem" style={isFav ? { fill: 'currentColor' } : undefined} />
         </button>
@@ -49,7 +50,7 @@ export function EventCard({ event, isFav, onOpen, onToggleFav, index = 0 }) {
           <div className={styles.price}>
             {fmtPrice(mp)}{mp > 0 && <small> / billet</small>}
           </div>
-          <button className={styles.viewBtn}>Voir <Icon name="arrow" size={16} /></button>
+          <button type="button" className={styles.viewBtn} aria-label={`Voir ${event.title}`}>Voir <Icon name="arrow" size={16} /></button>
         </div>
       </div>
     </article>

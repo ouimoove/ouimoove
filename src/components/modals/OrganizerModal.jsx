@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Modal, ModalHeader, ModalBody } from '../Modal.jsx'
 import { OverviewTab } from './organizer/OverviewTab.jsx'
 import { AnalyticsTab } from './organizer/AnalyticsTab.jsx'
@@ -11,14 +11,14 @@ import { Icon } from '../Icon.jsx'
 import styles from './OrganizerModal.module.css'
 
 const BASE_TABS = [
-  { id: 'overview',     label: "Vue d'ensemble" },
-  { id: 'analytics',   label: 'Analytique' },
-  { id: 'events',      label: 'Mes Événements' },
-  { id: 'create',      label: 'Créer' },
-  { id: 'attendees',   label: 'Participants' },
-  { id: 'invitations', label: 'Invitations' },
+  { id: 'overview',    label: "Vue d'ensemble", icon: 'home' },
+  { id: 'events',      label: 'Mes événements', icon: 'calendar' },
+  { id: 'create',      label: 'Créer',          icon: 'plus' },
+  { id: 'attendees',   label: 'Participants',   icon: 'users' },
+  { id: 'invitations', label: 'Invitations',    icon: 'mail' },
+  { id: 'analytics',   label: 'Statistiques',   icon: 'chart' },
 ]
-const ADMIN_TAB = { id: 'admin', label: 'Admin' }
+const ADMIN_TAB = { id: 'admin', label: 'Admin', icon: 'shield' }
 
 // ── Main Modal ────────────────────────────────────────────────
 // Each tab above owns its own state/data-loading and lives in its own file
@@ -43,6 +43,27 @@ export function OrganizerModal({
   const [tab, setTab] = useState('overview')
   const [editingEvent, setEditingEvent] = useState(null)
 
+  // On phones the tabs scroll sideways: keep the current one in view.
+  const barRef = useRef(null)
+  useEffect(() => {
+    const bar = barRef.current
+    const on = bar?.querySelector('[aria-selected="true"]')
+    if (!open || !on) return
+    bar.scrollTo?.({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' })
+    bar.closest('[data-window-scroll]')?.scrollTo?.({ top: 0 })
+  }, [tab, open])
+
+  // Arrow keys move between tabs, as screen readers announce.
+  const onTabKey = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    const all = [...barRef.current.querySelectorAll('[role="tab"]')]
+    const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length]
+    next.focus()
+    next.click()
+  }
+
   if (!user) return null
 
   const tabs = isAdmin ? [...BASE_TABS, ADMIN_TAB] : BASE_TABS
@@ -54,28 +75,28 @@ export function OrganizerModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} size="lg">
-      <ModalHeader
-        title="Espace Organisateur"
-        subtitle={`Bonjour, ${user.name.split(' ')[0]} !`}
-      />
+    <Modal open={open} onClose={onClose} size="app">
+      <ModalHeader title="Espace organisateur" />
       <ModalBody>
         <div className={styles.root}>
-        <div className={styles.tabBar} role="tablist">
+        <div className={styles.tabBar} role="tablist" aria-label="Espace organisateur" ref={barRef} onKeyDown={onTabKey}>
           {tabs.map(t => (
             <button
               key={t.id}
               role="tab"
+              type="button"
               aria-selected={tab === t.id}
+              tabIndex={tab === t.id ? 0 : -1}
               onClick={() => { setTab(t.id); if (t.id !== 'events') setEditingEvent(null) }}
               className={[styles.tab, tab === t.id ? styles.tabActive : ''].join(' ')}
             >
-              {t.label}
+              <Icon name={t.icon} size={18} /> {t.label}
               {t.id === 'admin' && applications?.length > 0 && <span className={styles.badge}>{applications.length}</span>}
             </button>
           ))}
         </div>
 
+        <div className={styles.panel} role="tabpanel">
         {tab === 'overview' && <OverviewTab organizerStats={organizerStats} loading={loading} errors={errors} onRefresh={onRefresh} />}
 
         {tab === 'analytics' && <AnalyticsTab organizerStats={organizerStats} myEvents={myEvents} loading={loading} errors={errors} onRefresh={onRefresh} />}
@@ -115,7 +136,7 @@ export function OrganizerModal({
             submitLabel="Publier l'événement"
             onSubmit={async (data) => {
               const created = await onCreate(data)
-              if (created) toast?.('Événement publié !', 'success')
+              if (created) { toast?.('Événement publié', 'success'); setTab('events') }
               else toast?.("Impossible de publier l'événement", 'error')
             }}
             toast={toast}
@@ -171,7 +192,8 @@ export function OrganizerModal({
             onFinalizeRefund={onFinalizeRefund}
           />
         )}
-              </div>
+        </div>
+        </div>
       </ModalBody>
     </Modal>
   )

@@ -59,15 +59,15 @@ function PostForm({ events, onSubmit, onCancel, toast }) {
 
   const inputStyle = {
     width: '100%', background: 'var(--bg3)', border: '1px solid var(--border)',
-    borderRadius: 10, padding: '9px 13px', color: 'var(--text)', fontSize: '0.88rem',
+    borderRadius: 10, padding: '9px 13px', minHeight: 44, color: 'var(--text)', fontSize: '1rem',
     outline: 'none', boxSizing: 'border-box', fontFamily: 'var(--font-body)',
   }
 
   return (
     <div style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
       <div style={{ marginBottom: 12 }}>
-        <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>Événement *</label>
-        <select style={inputStyle} value={eventId} onChange={e => setEventId(e.target.value)}>
+        <label htmlFor="feed-event" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>Événement</label>
+        <select id="feed-event" style={inputStyle} value={eventId} onChange={e => setEventId(e.target.value)}>
           <option value="">Sélectionnez un événement…</option>
           {events.map(e => (
             <option key={e.id} value={e.id}>{e.title}{e.city ? ` — ${e.city}` : ''}</option>
@@ -76,7 +76,7 @@ function PostForm({ events, onSubmit, onCancel, toast }) {
       </div>
 
       <div style={{ marginBottom: 12 }}>
-        <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>Photo ou vidéo *</label>
+        <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>Photo ou vidéo</div>
         <input
           ref={inputRef} type="file" accept="image/*,video/*" style={{ display: 'none' }}
           onChange={e => pickFile(e.target.files?.[0])}
@@ -88,8 +88,8 @@ function PostForm({ events, onSubmit, onCancel, toast }) {
             ) : (
               <img src={preview} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'contain', display: 'block' }} />
             )}
-            <button onClick={() => setFile(null)} style={{
-              position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: '50%',
+            <button type="button" aria-label="Retirer ce fichier" onClick={() => setFile(null)} style={{
+              position: 'absolute', top: 8, right: 8, width: 44, height: 44, borderRadius: '50%',
               background: 'rgba(0,0,0,.6)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '0.9rem',
             }}>✕</button>
           </div>
@@ -104,8 +104,8 @@ function PostForm({ events, onSubmit, onCancel, toast }) {
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>Légende (optionnel)</label>
-        <input style={inputStyle} placeholder="L'ambiance est incroyable ici !"
+        <label htmlFor="feed-caption" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--text)', marginBottom: 6 }}>Légende (facultatif)</label>
+        <input id="feed-caption" style={inputStyle} placeholder="Racontez ce moment"
           value={caption} onChange={e => setCaption(e.target.value)} maxLength={200} />
       </div>
 
@@ -198,7 +198,7 @@ export function FeedModal({ open, posts, events, loading, currentUserId, onClose
           <div style={{ textAlign: 'center', padding: '48px 0' }}>
             <div style={{ fontSize: '2.5rem', marginBottom: 12 }}><Icon name="camera" /></div>
             <p style={{ color: 'var(--muted)', fontSize: '0.9rem', marginBottom: 4 }}>Aucun moment partagé pour l'instant.</p>
-            <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Soyez le premier à montrer l'ambiance d'un événement !</p>
+            <p style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>Soyez le premier à montrer l'ambiance d'un événement.</p>
           </div>
         ) : (
           posts.map(post => (

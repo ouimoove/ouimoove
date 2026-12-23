@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Modal, ModalHeader, ModalBody } from '../../components/Modal.jsx'
 import { useI18n } from '../i18n.jsx'
 import { parseMoney, firstWord, moneyParts } from '../lib/basics.js'
@@ -60,14 +60,25 @@ export function MoneyInput({ value, onChange, className, ...rest }) {
 }
 
 // Saves on blur or Enter, so typing doesn't send a request per key.
-export function InlineText({ value, onSave, placeholder, className, multiline, maxLength = 200, ...rest }) {
+// wrap: one line of text that may take several rows on a narrow screen, so a
+// long name is never cut.
+export function InlineText({ value, onSave, placeholder, className, multiline, wrap, maxLength = 200, ...rest }) {
   const [v, setV] = useState(value ?? '')
+  const ref = useRef(null)
   useEffect(() => { setV(value ?? '') }, [value])
-  const commit = () => { const t = v.trim(); if (t !== (value ?? '').trim()) onSave(t) }
-  const Tag = multiline ? 'textarea' : 'input'
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!wrap || !el || window.CSS?.supports?.('field-sizing', 'content')) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [wrap, v])
+  const commit = () => { const t = (wrap ? v.replace(/\s*\n\s*/g, ' ') : v).trim(); if (t !== (value ?? '').trim()) onSave(t) }
+  const Tag = multiline || wrap ? 'textarea' : 'input'
   return (
     <Tag
-      className={cx(multiline ? s.textarea : s.inputBare, className)}
+      ref={ref}
+      rows={wrap ? 1 : undefined}
+      className={cx(multiline ? s.textarea : s.inputBare, wrap && s.inputWrap, className)}
       value={v}
       placeholder={placeholder}
       maxLength={maxLength}
@@ -180,13 +191,25 @@ export function Chip({ tone, children, onClick, title, className }) {
   return <Tag type={onClick ? 'button' : undefined} className={cx(s.chip, TONE[tone], className)} onClick={onClick} title={title}>{children}</Tag>
 }
 
-export function Seg({ value, options, onChange, label }) {
+// scroll: many choices stay on one line on phones and slide sideways.
+export function Seg({ value, options, onChange, label, scroll }) {
   return (
-    <div className={s.seg} role="group" aria-label={label}>
+    <div className={cx(s.seg, scroll && s.segScroll)} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>
+  )
+}
+
+// An "add" form. On phones it folds behind a button so the list comes first.
+export function AddCard({ label, open: startOpen = false, children }) {
+  const [open, setOpen] = useState(startOpen)
+  return (
+    <>
+      <Btn variant="primary" className={s.addToggle} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? '−' : '+'} {label}</Btn>
+      <Card tight className={cx(!open && s.addFolded)}>{children}</Card>
+    </>
   )
 }
 

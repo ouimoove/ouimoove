@@ -28,8 +28,8 @@
   font-size: .75rem; font-weight: 500;
 }
 .favBtn {
-  position: absolute; top: 12px; right: 12px;
-  width: 36px; height: 36px; border-radius: 50%; border: none;
+  position: absolute; top: 10px; right: 10px;
+  width: 40px; height: 40px; border-radius: 50%; border: none;
   background: rgba(255,255,255,.94); color: var(--text);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   transition: background-color .16s var(--ease-out), color .16s var(--ease-out), transform .12s var(--ease-out);
@@ -63,11 +63,23 @@
   display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
   background: transparent; color: var(--purple); border: 1px solid #e3d2de;
   font-family: var(--font-body); font-weight: 500; font-size: .875rem;
-  height: 36px; padding: 0 14px; border-radius: var(--radius-sm);
+  height: 40px; padding: 0 14px; border-radius: var(--radius-sm);
   transition: background-color .16s var(--ease-out), border-color .16s var(--ease-out);
 }
 .card:hover .viewBtn { background: var(--lilac); border-color: #d9bcd0; }
 
+@media (pointer: coarse) {
+  .favBtn { width: 44px; height: 44px; }
+  .viewBtn { height: 44px; }
+}
+/* phones: shorter cards, so more than one event fits on the screen */
+@media (max-width: 600px) {
+  .coverImg, .placeholder { height: 160px; }
+  .body { padding: 34px 16px 16px; }
+  .desc { min-height: 0; -webkit-line-clamp: 1; margin-bottom: 8px; }
+  .meta { font-size: .875rem; margin-bottom: 12px; }
+  .footer { padding-top: 12px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .card { opacity: 1; }
   .card.in { animation: none; }

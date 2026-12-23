@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useI18n } from '../i18n.jsx'
 import { useWedding } from '../store/WeddingStore.jsx'
-import { Btn, Card, Chip, ConfirmBtn, Empty, Field, Input, PageHead, Select, Seg, InlineText, cx, styles as s } from '../components/ui.jsx'
+import { AddCard, Btn, Card, Chip, ConfirmBtn, Empty, Field, Input, PageHead, Select, Seg, InlineText, cx, styles as s } from '../components/ui.jsx'
 import { STEPS, ASSIGNEES } from '../data/templates.js'
 import { taskTitle } from '../lib/plan.js'
 import { todayISO, addDays } from '../lib/basics.js'
@@ -46,22 +46,22 @@ export function Tasks() {
   }
 
   const row = (t) => (
-    <div key={t.id} className={s.listItem} style={{ alignItems: 'flex-start' }}>
-      <input type="checkbox" checked={!!t.done} disabled={!canEdit} onChange={() => toggle(t)} aria-label={tx('Fait', 'Done')} style={{ width: 18, height: 18, marginTop: 6, accentColor: 'var(--purple)' }} />
+    <div key={t.id} className={cx(s.listItem, s.task)}>
+      <input type="checkbox" checked={!!t.done} disabled={!canEdit} onChange={() => toggle(t)} aria-label={tx('Fait', 'Done')} className={s.taskCheck} />
       <div className={s.grow}>
         {canEdit ? (
-          <InlineText value={taskTitle(t, lang)} maxLength={200} onSave={(title) => title && update('tasks', t.id, { title })} style={t.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined} />
+          <InlineText wrap aria-label={tx('Tâche', 'Task')} value={taskTitle(t, lang)} maxLength={200} onSave={(title) => title && update('tasks', t.id, { title })} style={t.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined} />
         ) : <div className={s.small} style={{ padding: '5px 7px' }}>{taskTitle(t, lang)}</div>}
         <div className={s.rowWrap} style={{ paddingLeft: 7 }}>
           <Chip>{stepLabel(t.event_kind)}</Chip>
-          {t.assignee && <Chip tone={t.assignee === 'groom' ? 'groom' : t.assignee === 'bride' ? 'bride' : undefined}>{L(ASSIGNEES[t.assignee])}</Chip>}
+          {!canEdit && t.assignee && <Chip tone={t.assignee === 'groom' ? 'groom' : t.assignee === 'bride' ? 'bride' : undefined}>{L(ASSIGNEES[t.assignee])}</Chip>}
           {t.due_date && !t.done && t.due_date < today && <Chip tone="bad">{tx('en retard', 'overdue')}</Chip>}
         </div>
       </div>
       {canEdit ? (
-        <div className={s.rowWrap} style={{ justifyContent: 'flex-end' }}>
-          <input type="date" className={s.inputBare} style={{ width: 140 }} value={t.due_date || ''} aria-label={tx('Échéance', 'Due date')} onChange={(e) => update('tasks', t.id, { due_date: e.target.value || null })} />
-          <Select value={t.assignee || ''} aria-label={tx('Qui ?', 'Who?')} style={{ width: 128, padding: '6px 8px' }} onChange={(e) => update('tasks', t.id, { assignee: e.target.value || null })}>
+        <div className={s.taskActs}>
+          <input type="date" className={s.inputBare} value={t.due_date || ''} aria-label={tx('Échéance', 'Due date')} onChange={(e) => update('tasks', t.id, { due_date: e.target.value || null })} />
+          <Select value={t.assignee || ''} aria-label={tx('Qui ?', 'Who?')} onChange={(e) => update('tasks', t.id, { assignee: e.target.value || null })}>
             <option value="">—</option>
             {Object.entries(ASSIGNEES).map(([id, v]) => <option key={id} value={id}>{L(v)}</option>)}
           </Select>
@@ -79,6 +79,7 @@ export function Tasks() {
       />
       <div className={s.spread}>
         <Seg
+          scroll
           label={tx('Filtrer par étape', 'Filter by step')}
           value={filter}
           onChange={setFilter}
@@ -88,8 +89,8 @@ export function Tasks() {
       </div>
 
       {canEdit && (
-        <Card tight>
-          <form className={s.rowWrap} onSubmit={addTask}>
+        <AddCard label={tx('Nouvelle tâche', 'New task')}>
+          <form className={s.addForm} onSubmit={addTask}>
             <Field label={tx('Nouvelle tâche', 'New task')} className={s.growWide}>
               <Input value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder={tx('Ex. : choisir les alliances avec Keli', 'e.g. pick the rings together')} />
             </Field>
@@ -100,9 +101,9 @@ export function Tasks() {
               </Select>
             </Field>
             <Field label={tx('Pour le', 'Due')}><Input type="date" value={draft.due_date} onChange={(e) => setDraft({ ...draft, due_date: e.target.value })} /></Field>
-            <Btn type="submit" variant="primary" style={{ alignSelf: 'flex-end' }}>{tx('Ajouter', 'Add')}</Btn>
+            <Btn type="submit" variant="primary">{tx('Ajouter', 'Add')}</Btn>
           </form>
-        </Card>
+        </AddCard>
       )}
 
       {groups.length === 0 && done.length === 0 && <Card><Empty icon="✅">{tx('Aucune tâche ici.', 'No tasks here.')}</Empty></Card>}

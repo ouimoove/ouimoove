@@ -20,8 +20,8 @@ export function OverviewTab({ organizerStats, loading, errors, onRefresh }) {
   return (
     <div>
       <div className={styles.stats}>
-        {stats.map((st, i) => (
-          <div key={st.label} className={[styles.stat, st.hero ? styles.statHero : ''].join(' ')} style={{ '--i': i }}>
+        {stats.map((st) => (
+          <div key={st.label} className={[styles.stat, st.hero ? styles.statHero : ''].join(' ')}>
             <div className={styles.statIcon}><Icon name={st.icon} /></div>
             <div className={styles.statVal}>{st.value}</div>
             <div className={styles.statLabel}>{st.label}</div>

@@ -15,13 +15,11 @@
 .card {
   display: flex; flex-direction: column; overflow: hidden; background: #fff;
   border: 1px solid var(--line); border-radius: 16px;
-  animation: rise .5s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 60ms);
   transition: transform .3s var(--ease-out), box-shadow .3s, border-color .3s;
 }
 .card:hover { box-shadow: var(--shadow-md); border-color: rgba(139,34,118,.35); }
 .past { opacity: .55; }
 .past:hover { transform: none; box-shadow: none; border-color: var(--line); }
-@keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
 .banner {
   position: relative; height: 130px; background: center / cover no-repeat;
@@ -109,4 +107,4 @@
   .grid { grid-template-columns: 1fr; }
   .actions { flex-direction: column-reverse; }
 }
-@media (prefers-reduced-motion: reduce) { .card { animation: none; } .card, .buyBtn, .method { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card, .buyBtn, .method { transition: none; } }

@@ -58,7 +58,7 @@ export function AcceptInvite({ token }) {
           </div>
         ) : (
           <div className={s.stack}>
-            <div className={s.tiny + ' ' + s.muted} style={{ letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700 }}>{tx('Invitation', 'Invitation')}</div>
+            <div className={s.tiny + ' ' + s.muted} style={{ fontWeight: 500 }}>{tx('Invitation', 'Invitation')}</div>
             <h1 className={s.wizQ}>{tx(`Préparez le mariage de ${names}`, `Help plan ${names}'s wedding`)}</h1>
             <p className={s.muted}>{tx(`Vous êtes invité·e comme ${L(ROLE[info.role])}. Connectez-vous avec ${info.email_hint} pour rejoindre.`, `You are invited as ${L(ROLE[info.role])}. Sign in with ${info.email_hint} to join.`)}</p>
             {error && <p className={s.small} style={{ color: 'var(--w-bad)' }}>{error}</p>}

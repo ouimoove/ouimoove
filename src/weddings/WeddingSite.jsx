@@ -194,7 +194,7 @@ function Rsvp({ slug, lang, deadline }) {
   if (sent) {
     return (
       <div className={`${st.form} ${st.thanks}`}>
-        <b>{sent.attending ? tx('Merci, à bientôt !', 'Thank you, see you soon!') : tx('Merci de nous avoir prévenus', 'Thank you for letting us know')}</b>
+        <b>{sent.attending ? tx('Merci, à bientôt', 'Thank you, see you soon') : tx('Merci de nous avoir prévenus', 'Thank you for letting us know')}</b>
         <p className={st.muted}>{tx(`Réponse enregistrée pour ${sent.name}.`, `Reply saved for ${sent.name}.`)}</p>
         <button type="button" className={st.pill} style={{ margin: '14px auto 0', cursor: 'pointer' }} onClick={() => { setSent(null); try { localStorage.removeItem(key) } catch { /* ignore */ } }}>
           {tx('Envoyer une autre réponse', 'Send another reply')}

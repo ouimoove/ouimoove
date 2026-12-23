@@ -3,6 +3,7 @@ import { QRScanner } from '../../QRScanner.jsx'
 import { Spinner, ErrorBanner, inputStyle } from './shared.jsx'
 import { CheckinDialog } from './CheckinDialog.jsx'
 import { Icon } from '../../Icon.jsx'
+import styles from '../OrganizerModal.module.css'
 
 export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinByRef, onCheckinPartial, onLookupByRef, onRefund, loading, errors, onRefresh }) {
   const [selectedId,  setSelectedId]  = useState(myEvents[0]?.id ?? '')
@@ -61,26 +62,19 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
       )}
 
       {/* ── Scan buttons ── */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-        <button
-          onClick={() => setShowCamera(true)}
-          style={{
-            flex: 1, padding: '13px', borderRadius: 12, border: 'none',
-            background: 'var(--plum)',
-            color: '#fff', fontWeight: 600, fontSize: '0.95rem', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          }}
-        >
-          <Icon name="camera" /> Scanner un billet
-        </button>
-      </div>
+      <button type="button" className={[styles.primary, styles.scan].join(' ')} onClick={() => setShowCamera(true)}>
+        <Icon name="camera" /> Scanner un billet
+      </button>
 
       {/* ── Manual ref lookup ── */}
       <div style={{ background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
-        <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 8 }}>Ou saisir la référence manuellement</div>
+        <label htmlFor="scan-ref" style={{ display: 'block', fontSize: '0.875rem', color: 'var(--text2)', marginBottom: 8 }}>Ou saisissez la référence du billet</label>
         <div style={{ display: 'flex', gap: 8 }}>
           <input
-            style={{ ...inputStyle, flex: 1, fontFamily: 'monospace', letterSpacing: '0.08em', textTransform: 'uppercase', fontSize: '0.88rem' }}
+            id="scan-ref"
+            autoCapitalize="characters"
+            autoComplete="off"
+            style={{ ...inputStyle, flex: 1, minWidth: 0, fontFamily: 'monospace', textTransform: 'uppercase' }}
             placeholder="Ex: A3F7B2C1"
             value={scanRef}
             onChange={e => { setScanRef(e.target.value.toUpperCase()); setScanResult(null) }}
@@ -89,7 +83,7 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
           <button
             onClick={handleManualScan}
             disabled={scanning || !scanRef.trim()}
-            style={{ padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem', opacity: scanning || !scanRef.trim() ? 0.5 : 1 }}
+            style={{ padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg2)', color: 'var(--text)', fontWeight: 500, cursor: 'pointer', fontSize: '0.9375rem', opacity: scanning || !scanRef.trim() ? 0.5 : 1 }}
           >
             {scanning ? '…' : 'Chercher'}
           </button>
@@ -114,11 +108,11 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
 
       {/* ── Event + search filters ── */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-        <select style={{ ...inputStyle, flex: 2, minWidth: 140 }} value={selectedId} onChange={e => { setSelectedId(e.target.value); setScanResult(null) }}>
+        <select aria-label="Événement" style={{ ...inputStyle, flex: '2 1 220px', width: 'auto', minWidth: 0 }} value={selectedId} onChange={e => { setSelectedId(e.target.value); setScanResult(null) }}>
           {myEvents.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}
           {!myEvents.length && <option value="">Aucun événement</option>}
         </select>
-        <input style={{ ...inputStyle, flex: 2, minWidth: 140 }} placeholder="Nom, email…" value={search} onChange={e => setSearch(e.target.value)} />
+        <input type="search" aria-label="Chercher un participant" style={{ ...inputStyle, flex: '2 1 220px', width: 'auto', minWidth: 0 }} placeholder="Nom ou email" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {errors.orgOrders && <ErrorBanner msg={errors.orgOrders} onRetry={onRefresh} />}
@@ -139,52 +133,39 @@ export function AttendeesTab({ myEvents, organizerOrders, onCheckin, onCheckinBy
             const isRefunded   = p.status === 'refunded'
 
             return (
-              <div key={p.id} style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                padding: '10px 0', borderBottom: '1px solid var(--border)',
-                opacity: isRefunded ? 0.55 : 1,
-              }}>
-                <div style={{ width: 38, height: 38, borderRadius: '50%', flexShrink: 0, background: isRefunded ? 'var(--bg3)' : fullyIn ? 'rgba(34,197,94,.2)' : 'linear-gradient(135deg, var(--purple), var(--orange))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '0.9rem', border: fullyIn ? '2px solid var(--success)' : 'none' }}>
-                  {fullyIn ? '✓' : (p.userName || '?')[0].toUpperCase()}
+              <div key={p.id} className={styles.person} style={isRefunded ? { opacity: 0.6 } : undefined}>
+                <div className={[styles.initial, fullyIn ? styles.initialIn : ''].join(' ')} aria-hidden="true">
+                  {fullyIn ? <Icon name="check" /> : (p.userName || '?')[0].toUpperCase()}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.88rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {p.userName || 'Anonyme'}
-                    {isRefunded && <span style={{ color: 'var(--danger)', fontSize: '0.72rem', fontWeight: 400, marginLeft: 6 }}>remboursé</span>}
-                  </div>
-                  <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: 2 }}>
-                    {eventItems.map(i => `${i.ticketName}×${i.qty}`).join(', ')}
+                  <div className={styles.personName}>{p.userName || 'Anonyme'}</div>
+                  <div className={styles.personMeta}>
+                    {eventItems.map(i => `${i.ticketName} × ${i.qty}`).join(', ')}
                     {' · '}
-                    <span style={{ color: fullyIn ? 'var(--success)' : partialIn ? 'var(--orange)' : 'var(--muted)', fontWeight: 600 }}>
-                      {validatedQty}/{totalQty} validé{validatedQty !== 1 ? 's' : ''}
+                    <span style={{ color: fullyIn ? 'var(--success)' : partialIn ? 'var(--orange-ink)' : undefined, fontWeight: 500 }}>
+                      {isRefunded ? 'Remboursé' : `${validatedQty}/${totalQty} validé${validatedQty > 1 ? 's' : ''}`}
                     </span>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                  {!isRefunded && !fullyIn && (
+                {!isRefunded && (
+                  <div className={styles.personActs}>
+                    {!fullyIn && (
+                      <button type="button" className={styles.check} onClick={() => setConfirmOrder(p)}>Valider l'entrée</button>
+                    )}
                     <button
-                      onClick={() => setConfirmOrder(p)}
-                      style={{ padding: '5px 10px', borderRadius: 8, border: '1px solid var(--border)', background: partialIn ? 'rgba(244,154,14,.15)' : 'transparent', color: partialIn ? 'var(--orange)' : 'var(--muted)', cursor: 'pointer', fontSize: '0.75rem' }}
-                    >
-                      {partialIn ? `+Valider` : 'Valider'}
-                    </button>
-                  )}
-                  {fullyIn && <span style={{ fontSize: '0.75rem', color: 'var(--success)', padding: '5px 6px', fontWeight: 600 }}>✓ Complet</span>}
-                  {!isRefunded && (
-                    <button
-                      title="Demander un remboursement"
+                      type="button"
+                      className={`${styles.rowBtn} ${styles.rowDanger}`}
+                      aria-label={`Demander le remboursement de ${p.userName || 'ce participant'}`}
                       onClick={() => {
                         if (!window.confirm(`Demander le remboursement de ${p.userName} ? Un administrateur devra l’approuver.`)) return
                         const reason = window.prompt('Motif du remboursement (optionnel) :') ?? ''
                         onRefund(p.id, reason)
                       }}
-                      style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid rgba(239,68,68,.3)', background: 'rgba(239,68,68,.08)', color: 'var(--danger)', cursor: 'pointer', fontSize: '0.75rem' }}
                     >
-                      <Icon name="undo" />
+                      <Icon name="undo" /> Rembourser
                     </button>
-                  )}
-                  {isRefunded && <span style={{ fontSize: '0.75rem', color: 'var(--danger)', padding: '5px 10px' }}>Remboursé</span>}
-                </div>
+                  </div>
+                )}
               </div>
             )
           })}

@@ -106,8 +106,8 @@ export function Tradition() {
             <table className={s.dataTable}>
               <thead>
                 <tr>
-                  <th>{tx('Statut', 'Status')}</th>
                   <th>{tx('Article', 'Item')}</th>
+                  <th>{tx('Statut', 'Status')}</th>
                   <th>{tx('Qté', 'Qty')}</th>
                   <th>{tx('Pour', 'For')}</th>
                   <th>{tx('Type', 'Type')}</th>
@@ -117,15 +117,15 @@ export function Tradition() {
               </thead>
               {groups.map(({ r, list }) => (
                 <tbody key={r}>
-                  <tr><td colSpan={7} className={s.tiny + ' ' + s.strong} style={{ paddingTop: 14, color: 'var(--purple3)', textTransform: 'uppercase', letterSpacing: '.06em' }}>{L(RECIPIENTS[r])} · {money(list.reduce((a, d) => a + (Number(d.est_cost) || 0), 0), wedding.currency)}</td></tr>
+                  <tr><td colSpan={7} className={s.tiny + ' ' + s.strong} style={{ paddingTop: 14, color: 'var(--purple3)' }}>{L(RECIPIENTS[r])} · {money(list.reduce((a, d) => a + (Number(d.est_cost) || 0), 0), wedding.currency)}</td></tr>
                   {list.map((d) => (
                     <tr key={d.id} className={cx(d.status !== 'todo' && s.rowDone)}>
+                      <td><div className={s.colMain}>{canEdit ? <InlineText wrap aria-label={tx('Article', 'Item')} value={d.label} maxLength={160} onSave={(label) => label && update('dowry', d.id, { label })} /> : d.label}</div></td>
                       <td style={{ width: 120 }}>
                         <Select value={d.status} disabled={!canEdit} aria-label={tx('Statut', 'Status')} style={{ padding: '5px 6px', fontSize: '.8rem' }} onChange={(e) => update('dowry', d.id, { status: e.target.value })}>
                           {Object.entries(DOWRY_STATUSES).map(([id, v]) => <option key={id} value={id}>{L(v)}</option>)}
                         </Select>
                       </td>
-                      <td>{canEdit ? <InlineText value={d.label} maxLength={160} onSave={(label) => label && update('dowry', d.id, { label })} /> : d.label}</td>
                       <td style={{ width: 150 }}>
                         <div className={s.row} style={{ gap: 4 }}>
                           <InlineNumber style={{ width: 56 }} disabled={!canEdit} value={d.qty} aria-label={tx('Quantité', 'Quantity')} onSave={(qty) => update('dowry', d.id, { qty })} />

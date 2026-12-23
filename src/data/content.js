@@ -30,7 +30,7 @@ export const STEPS = [
 export const FAQS = [
   {
     q: 'Comment acheter un billet ?',
-    a: 'Ouvrez un événement, sélectionnez le type et la quantité de billets, puis cliquez sur « Réserver ». Vous payez ensuite par Tmoney, Flooz ou carte bancaire. Vos billets apparaissent immédiatement dans « Mes Billets ».',
+    a: 'Ouvrez un événement, choisissez vos billets, puis appuyez sur « Ajouter au panier ». Vous payez ensuite par Tmoney, Flooz ou carte bancaire. Vos billets apparaissent immédiatement dans « Mes Billets ».',
   },
   {
     q: 'Quels moyens de paiement acceptez-vous ?',
@@ -54,7 +54,7 @@ export const FAQS = [
   },
   {
     q: 'Comment organiser et publier mon propre événement ?',
-    a: 'Cliquez sur « Créer un événement ». Votre compte passe en mode organisateur : vous publiez gratuitement, définissez vos types de billets, suivez vos ventes en temps réel et scannez les entrées le jour J.',
+    a: 'Appuyez sur « Créer » dans le menu. Votre compte passe en mode organisateur : vous publiez gratuitement, définissez vos types de billets, suivez vos ventes en temps réel et scannez les entrées le jour J.',
   },
   {
     q: 'Puis-je être remboursé ?',

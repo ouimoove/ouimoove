@@ -18,7 +18,7 @@
 .heroPhoto { color: #fff; background-size: cover; background-position: center; }
 .heroPhoto::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 6, 14, .35) 0%, rgba(10, 6, 14, .25) 45%, rgba(10, 6, 14, .7) 100%); }
 .heroInner { position: relative; max-width: 760px; }
-.kicker { font-size: .78rem; letter-spacing: .28em; text-transform: uppercase; font-weight: 700; opacity: .85; }
+.kicker { font-size: 1rem; font-weight: 500; opacity: .9; }
 .names { font-family: var(--serif); font-style: italic; font-weight: 600; font-size: clamp(3.4rem, 11vw, 7rem); line-height: .95; margin: 18px 0 10px; color: var(--s-accent); text-wrap: balance; }
 .heroPhoto .names { color: #fff; }
 .amp { color: var(--s-gold); font-style: normal; padding: 0 .1em; }
@@ -50,7 +50,7 @@ a.pill:hover { border-color: var(--s-accent); }
 
 .info { display: grid; gap: 14px; }
 .infoCard { background: #fff; border: 1px solid var(--s-soft); border-radius: 18px; padding: 18px; }
-.infoTitle { font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--s-accent); margin-bottom: 6px; }
+.infoTitle { font-size: .9375rem; font-weight: 600; color: var(--s-accent); margin-bottom: 6px; }
 .infoText { white-space: pre-line; line-height: 1.6; }
 
 .form { background: #fff; border: 1px solid var(--s-soft); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .05); }

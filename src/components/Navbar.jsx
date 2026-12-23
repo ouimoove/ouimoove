@@ -1,8 +1,14 @@
-import { useState } from 'react'
-import { clickable } from '../utils/helpers.js'
+import { useEffect, useRef, useState } from 'react'
 import styles from './Navbar.module.css'
 import { Icon } from './Icon.jsx'
+import { openWindowEntry, closeWindowEntry, onBackFromWindow } from '../utils/windowHistory.js'
 
+const isPhone = () => !!window.matchMedia?.('(max-width: 767px)')?.matches
+const cx = (...c) => c.filter(Boolean).join(' ')
+
+// Phones: logo on top, a tab bar at the bottom, the rest in a sheet.
+// Tablets and computers: one labelled bar, the rest under the account button.
+// Both open the same menu, so nothing lives in only one place.
 export function Navbar({
   user, cartCount, isOrganizer,
   onLogin, onSignup, onCart, onTickets,
@@ -10,97 +16,138 @@ export function Navbar({
 }) {
   const [logoErr, setLogoErr] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
+  const openerRef = useRef(null)
 
-  const close = (fn) => () => { setMenuOpen(false); fn?.() }
+  useEffect(() => {
+    if (!menuOpen) return
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true })
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      closeMenu()
+      openerRef.current?.focus()
+    }
+    const onDown = (e) => {
+      if (!menuRef.current?.contains(e.target) && !openerRef.current?.contains(e.target)) closeMenu()
+    }
+    window.addEventListener('keydown', onKey)
+    // Capture: the menu closes before the button that was tapped opens its window.
+    window.addEventListener('click', onDown, true)
+    const offBack = onBackFromWindow(() => setMenuOpen(false))
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('click', onDown, true)
+      offBack()
+    }
+  }, [menuOpen])
+
+  // On a phone the menu is a sheet over the page, so Back closes it like any window.
+  const toggleMenu = (e) => {
+    openerRef.current = e.currentTarget
+    if (menuOpen) { closeMenu(); return }
+    if (isPhone()) openWindowEntry()
+    setMenuOpen(true)
+  }
+  const closeMenu = () => { setMenuOpen(false); closeWindowEntry() }
+  const pick = (fn) => () => { closeMenu(); fn?.() }
+
+  const firstName = user?.name?.split(' ')[0] || 'Compte'
+  const cartLabel = cartCount > 0 ? `Panier, ${cartCount} billet${cartCount > 1 ? 's' : ''}` : 'Panier'
+  const badge = cartCount > 0 && <span className={styles.badge} aria-hidden="true">{cartCount}</span>
+
+  // `wide`: already in the bar on large screens, so hidden from the menu there.
+  const items = user
+    ? [
+        isOrganizer && { icon: 'chart', label: 'Espace organisateur', fn: onOrganizer },
+        { icon: 'user', label: 'Mon profil', fn: onProfile },
+        { icon: 'heart', label: 'Favoris', fn: onFavorites, bar: true },
+        { icon: 'store', label: 'Marché de revente', fn: onMarket, wide: true },
+        { icon: 'camera', label: 'Moments partagés', fn: onFeed },
+        { icon: 'ring', label: 'Mariages', fn: onWeddings, wide: true },
+      ].filter(Boolean)
+    : [
+        { icon: 'key', label: 'Connexion', fn: onLogin },
+        { icon: 'pencil', label: 'Créer un compte', fn: onSignup },
+        { icon: 'store', label: 'Marché de revente', fn: onMarket },
+        { icon: 'ring', label: 'Mariages', fn: onWeddings },
+      ]
+
+  const menuProps = { 'aria-expanded': menuOpen, 'aria-controls': 'nav-menu' }
 
   return (
     <>
-      <nav className={styles.nav}>
-        <div className={styles.logo} {...(onLogoClick ? clickable(onLogoClick) : {})} aria-label={onLogoClick ? 'OuiMoove — retour en haut' : undefined} style={{ cursor: onLogoClick ? 'pointer' : 'default' }}>
+      <header className={styles.nav}>
+        <button type="button" className={styles.logo} onClick={onLogoClick} aria-label="OuiMoove, retour à l’accueil">
           {!logoErr ? (
-            <img
-              src="/ouimoove-logo.png"
-              alt="OuiMoove"
-              onError={() => setLogoErr(true)}
-            />
+            <img src="/ouimoove-logo.png" alt="" onError={() => setLogoErr(true)} />
           ) : (
             <span className={styles.logoText}>Oui<span>Moove</span></span>
           )}
-        </div>
+        </button>
 
-        {/* Desktop nav */}
-        <div className={styles.right}>
-          {!user ? (
-            <>
-              <button className={styles.btnPrimary} onClick={onCreateEvent}><Icon name="plus" size={18} /> Créer un événement</button>
-              <button className={styles.btnGhost} onClick={onWeddings}><Icon name="ring" size={18} /> Mariages</button>
-              <button className={styles.btnGhost} onClick={onLogin}>Connexion</button>
-              <button className={styles.btnOutline} onClick={onSignup}>Inscription</button>
-            </>
-          ) : (
-            <>
-              <button className={styles.btnPrimary} onClick={onCreateEvent}><Icon name="plus" size={18} /> <span className={styles.label}>Créer</span></button>
-              <button className={styles.btnGhost} onClick={onFavorites}><Icon name="heart" size={18} /> <span className={styles.label}>Favoris</span></button>
-              <button className={styles.btnGhost} onClick={onCart} style={{ position: 'relative' }}>
-                <Icon name="cart" size={18} /> <span className={styles.label}>Panier</span>
-                {cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
-              </button>
-              <button className={styles.btnGhost} onClick={onTickets}><Icon name="ticket" size={18} /> <span className={styles.label}>Mes billets</span></button>
-              <button className={styles.btnGhost} onClick={onFeed}><Icon name="camera" size={18} /> <span className={styles.label}>Feed</span></button>
-              <button className={styles.btnGhost} onClick={onMarket}><Icon name="store" size={18} /> <span className={styles.label}>Marché</span></button>
-              <button className={styles.btnGhost} onClick={onWeddings}><Icon name="ring" size={18} /> <span className={styles.label}>Mariages</span></button>
-              {isOrganizer && (
-                <button className={styles.btnPurple} onClick={onOrganizer}><Icon name="chart" size={18} /> <span className={styles.label}>Dashboard</span></button>
-              )}
-              <button className={styles.btnGhost} onClick={onProfile}><Icon name="user" size={18} /> <span className={styles.label}>{user.name.split(' ')[0]}</span></button>
-              <button className={styles.btnGhost} onClick={onLogout}>Sortir</button>
-            </>
-          )}
-        </div>
-
-        {/* Mobile: cart badge + hamburger */}
-        <div className={styles.mobileRight}>
-          {user && (
-            <button className={styles.btnGhost} onClick={onCart} style={{ position: 'relative' }}>
-              <Icon name="cart" size={18} />
-              {cartCount > 0 && <span className={styles.badge}>{cartCount}</span>}
-            </button>
-          )}
-          <button className={styles.hamburger} onClick={() => setMenuOpen(v => !v)} aria-label="Menu">
-            <span className={menuOpen ? styles.barOpen1 : styles.bar} />
-            <span className={menuOpen ? styles.barOpen2 : styles.bar} />
-            <span className={menuOpen ? styles.barOpen3 : styles.bar} />
+        {/* Tablet and desktop */}
+        <nav className={styles.right} aria-label="Navigation principale">
+          <button type="button" className={styles.btnPrimary} onClick={onCreateEvent}>
+            <Icon name="plus" size={18} /> Créer<span className={user ? styles.wideOnly : ''}>&nbsp;un événement</span>
           </button>
-        </div>
-      </nav>
-
-      {/* Mobile drawer */}
-      {menuOpen && (
-        <div className={styles.drawer}>
           {!user ? (
             <>
-              <button className={styles.drawerBtn} onClick={close(onCreateEvent)}><Icon name="plus" size={18} /> Créer un événement</button>
-              <button className={styles.drawerBtn} onClick={close(onWeddings)}><Icon name="ring" size={18} /> Ouimoove Weddings</button>
-              <button className={styles.drawerBtn} onClick={close(onLogin)}><Icon name="key" size={18} /> Connexion</button>
-              <button className={styles.drawerBtn} onClick={close(onSignup)}><Icon name="pencil" size={18} /> Inscription</button>
+              <button type="button" className={cx(styles.btnGhost, styles.wideOnly)} onClick={onMarket}><Icon name="store" size={18} /> Marché</button>
+              <button type="button" className={styles.btnGhost} onClick={onWeddings}><Icon name="ring" size={18} /> Mariages</button>
+              <button type="button" className={styles.btnGhost} onClick={onLogin}>Connexion</button>
+              <button type="button" className={styles.btnOutline} onClick={onSignup}>Inscription</button>
             </>
           ) : (
             <>
-              <button className={styles.drawerBtnPrimary} onClick={close(onCreateEvent)}><Icon name="plus" size={18} /> Créer un événement</button>
-              <button className={styles.drawerBtn} onClick={close(onFavorites)}><Icon name="heart" size={18} /> Favoris</button>
-              <button className={styles.drawerBtn} onClick={close(onTickets)}><Icon name="ticket" size={18} /> Mes billets</button>
-              <button className={styles.drawerBtn} onClick={close(onFeed)}><Icon name="camera" size={18} /> Feed</button>
-              <button className={styles.drawerBtn} onClick={close(onMarket)}><Icon name="store" size={18} /> Marché de revente</button>
-              <button className={styles.drawerBtn} onClick={close(onWeddings)}><Icon name="ring" size={18} /> Ouimoove Weddings</button>
-              {isOrganizer && (
-                <button className={styles.drawerBtnPurple} onClick={close(onOrganizer)}><Icon name="chart" size={18} /> Dashboard organisateur</button>
-              )}
-              <button className={styles.drawerBtn} onClick={close(onProfile)}><Icon name="user" size={18} /> Mon profil</button>
-              <button className={styles.drawerBtnDanger} onClick={close(onLogout)}><Icon name="door" size={18} /> Se déconnecter</button>
+              <button type="button" className={cx(styles.btnGhost, styles.wideOnly)} onClick={onMarket}><Icon name="store" size={18} /> Marché</button>
+              <button type="button" className={cx(styles.btnGhost, styles.wideOnly)} onClick={onWeddings}><Icon name="ring" size={18} /> Mariages</button>
+              <button type="button" className={styles.btnGhost} onClick={onTickets}><Icon name="ticket" size={18} /> Mes billets</button>
+              <button type="button" className={styles.btnGhost} onClick={onFavorites}><Icon name="heart" size={18} /> Favoris</button>
+              <button type="button" className={styles.btnGhost} onClick={onCart} aria-label={cartLabel}>
+                <Icon name="cart" size={18} /> Panier{badge}
+              </button>
+              <button type="button" className={styles.account} onClick={toggleMenu} {...menuProps}>
+                <span className={styles.avatar} aria-hidden="true">{firstName[0].toUpperCase()}</span>
+                <span className={styles.accountName}>{firstName}</span>
+                <Icon name="arrow" size={14} className={cx(styles.chevron, menuOpen && styles.chevronOpen)} />
+              </button>
             </>
           )}
+        </nav>
+
+        {/* Phone: signing in stays one tap away */}
+        {!user && <button type="button" className={cx(styles.btnOutline, styles.phoneOnly)} onClick={onLogin}>Connexion</button>}
+      </header>
+
+      {menuOpen && (
+        <div className={styles.scrim}>
+          <div className={styles.menu} id="nav-menu" ref={menuRef} role="group" aria-label="Menu">
+            {user && <p className={styles.menuHead}><b>{user.name}</b>{user.email && <small>{user.email}</small>}</p>}
+            {items.map((it) => (
+              <button
+                key={it.label} type="button" onClick={pick(it.fn)}
+                className={cx(styles.menuItem, it.bar && styles.phoneOnly, it.wide && styles.notWide)}
+              >
+                <Icon name={it.icon} size={20} /> {it.label}
+              </button>
+            ))}
+            {user && (
+              <button type="button" className={cx(styles.menuItem, styles.menuOut)} onClick={pick(onLogout)}>
+                <Icon name="door" size={20} /> Se déconnecter
+              </button>
+            )}
+          </div>
         </div>
       )}
+
+      {/* Phone tab bar */}
+      <nav className={styles.tabbar} aria-label="Navigation principale">
+        <button type="button" className={cx(styles.tab, !menuOpen && styles.tabOn)} onClick={pick(onLogoClick)}><Icon name="home" size={22} /> Accueil</button>
+        <button type="button" className={styles.tab} onClick={pick(onTickets)}><Icon name="ticket" size={22} /> Billets</button>
+        <button type="button" className={styles.tab} onClick={pick(onCreateEvent)}><span className={styles.tabCreate}><Icon name="plus" size={20} /></span> Créer</button>
+        <button type="button" className={styles.tab} onClick={pick(onCart)} aria-label={cartLabel}><Icon name="cart" size={22} /> Panier{badge}</button>
+        <button type="button" className={cx(styles.tab, menuOpen && styles.tabOn)} onClick={toggleMenu} {...menuProps}><Icon name="menu" size={22} /> Menu</button>
+      </nav>
     </>
   )
 }

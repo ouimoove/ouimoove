@@ -85,7 +85,7 @@ export function Budget() {
                       {tx('Prévu', 'Planned')} {money(data.forecast, cur)} · {tx('payé', 'paid')} {money(data.paid, cur)}{over ? ` · ${tx('dépasse de', 'over by')} ${money(data.forecast - envelope, cur)}` : ''}
                     </div>
                   </div>
-                  <div style={{ width: 150 }}>
+                  <div className={s.envAmount}>
                     {canEdit ? <InlineMoney value={envelope} onSave={(n) => setAlloc(c.id, n)} aria-label={tx(`Enveloppe ${L(c)}`, `${L(c)} envelope`)} /> : <span className={s.num}>{money(envelope, cur)}</span>}
                   </div>
                   <Progress parts={[{ value: data.paid, className: s.pGood }, { value: Math.max(0, data.forecast - data.paid), className: s.pGold }]} total={envelope || data.forecast} />
@@ -98,7 +98,7 @@ export function Budget() {
 
       {view === 'lines' && (
         <>
-          <div className={s.rowWrap}>
+          <div className={cx(s.rowWrap, s.pillRow)}>
             <Chip tone={catFilter === 'all' ? 'plum' : undefined} onClick={() => setCatFilter('all')}>{tx('Tout', 'All')}</Chip>
             {BUDGET_CATEGORIES.filter((c) => rows.budget.some((i) => i.category === c.id)).map((c) => (
               <Chip key={c.id} tone={catFilter === c.id ? 'plum' : undefined} onClick={() => setCatFilter(c.id)}><Icon glyph={c.icon} /> {L(c)}</Chip>
@@ -117,7 +117,7 @@ export function Budget() {
                     {lines.map((i) => (
                       <tr key={i.id} className={cx(i.status === 'cancelled' && s.rowDone)}>
                         <td style={{ minWidth: 170 }}>
-                          {canEdit ? <InlineText value={i.label} maxLength={120} onSave={(label) => label && update('budget', i.id, { label })} /> : i.label}
+                          {canEdit ? <InlineText wrap aria-label={tx('Poste', 'Item')} value={i.label} maxLength={120} onSave={(label) => label && update('budget', i.id, { label })} /> : i.label}
                           <div className={s.tiny + ' ' + s.muted} style={{ paddingLeft: 7 }}><Icon glyph={BUDGET_CAT_BY_ID[i.category]?.icon} /> {L(BUDGET_CAT_BY_ID[i.category]) || i.category}{i.event_kind && STEPS[i.event_kind] ? ` · ${L(STEPS[i.event_kind])}` : ''}</div>
                         </td>
                         <td style={{ minWidth: 170 }}>

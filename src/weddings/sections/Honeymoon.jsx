@@ -72,7 +72,7 @@ export function Honeymoon() {
 
       <div className={s.stats}>
         <Stat value={trip.venue || '—'} label={tx('destination', 'destination')} />
-        <Stat value={until == null ? '—' : until > 0 ? `J-${until}` : until === 0 ? tx("Aujourd'hui", 'Today') : tx('Bon voyage !', 'Bon voyage!')} label={trip.event_date ? `${tx('départ le', 'leaving on')} ${date(trip.event_date)}` : tx('date de départ à fixer', 'departure date to set')} />
+        <Stat value={until == null ? '—' : until > 0 ? `J-${until}` : until === 0 ? tx("Aujourd'hui", 'Today') : tx('Bon voyage', 'Bon voyage')} label={trip.event_date ? `${tx('départ le', 'leaving on')} ${date(trip.event_date)}` : tx('date de départ à fixer', 'departure date to set')} />
         <Stat value={nights != null && nights >= 0 ? nights : '—'} label={tx('nuits', 'nights')} />
         <Stat amount={total} currency={cur} label={envelope ? tx(`prévu sur ${money(envelope, cur)}`, `planned of ${money(envelope, cur)}`) : tx('prévu', 'planned')} tone={envelope && total > envelope ? 'var(--w-bad)' : undefined} />
       </div>
@@ -115,7 +115,7 @@ export function Honeymoon() {
         <div className={s.list}>
           {costs.map((i) => (
             <div key={i.id} className={s.listItem}>
-              <span className={s.grow}>{canEdit ? <InlineText value={i.label} maxLength={120} onSave={(label) => label && update('budget', i.id, { label })} /> : i.label}</span>
+              <span className={s.grow}>{canEdit ? <InlineText wrap aria-label={tx('Poste', 'Item')} value={i.label} maxLength={120} onSave={(label) => label && update('budget', i.id, { label })} /> : i.label}</span>
               <span style={{ width: 150 }}>{canEdit ? <InlineMoney value={i.actual ?? i.estimated} onSave={(n) => update('budget', i.id, i.actual != null ? { actual: n } : { estimated: n })} aria-label={tx('Montant', 'Amount')} /> : money(lineCost(i), cur)}</span>
               {canEdit && <ConfirmBtn variant="subtle" confirmLabel="✕ ?" aria-label={tx('Supprimer', 'Delete')} onConfirm={() => remove('budget', i.id)}>✕</ConfirmBtn>}
             </div>

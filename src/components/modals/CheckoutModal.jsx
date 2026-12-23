@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal, ModalHeader, ModalBody } from '../Modal.jsx'
+import { Modal, ModalHeader, ModalBody, ModalFooter } from '../Modal.jsx'
 import styles from './CheckoutModal.module.css'
 import { Icon } from '../Icon.jsx'
 
@@ -94,7 +94,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
 
   return (
     <Modal open={open} onClose={onClose}>
-      <ModalHeader title="Paiement" subtitle="Paiement sécurisé" />
+      <ModalHeader title="Paiement" />
       <ModalBody>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 16 }}>
           <Icon name="lock" size={14} style={{ color: 'var(--muted)' }} />
@@ -104,7 +104,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
         <div className={styles.summary}>
           {cart.map(item => (
             <div key={item.id} className={styles.summaryRow}>
-              <span>{item.eventTitle} — {item.ticketName} ×{item.qty}</span>
+              <span>{item.eventTitle}, {item.ticketName}{'\u00a0×\u00a0'}{item.qty}</span>
               <span>{(item.price * item.qty).toLocaleString('fr-FR')} FCFA</span>
             </div>
           ))}
@@ -115,7 +115,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
             </div>
           )}
           <div className={[styles.summaryRow, styles.total].join(' ')}>
-            <span>TOTAL</span>
+            <span>Total</span>
             <span>{finalTotal.toLocaleString('fr-FR')} FCFA</span>
           </div>
         </div>
@@ -124,22 +124,27 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
         {finalTotal === 0 ? (
           <>
             <div style={{ textAlign: 'center', padding: '18px 0', color: 'var(--success)', fontSize: '0.92rem', fontWeight: 600 }}>
-              <Icon name="ticket" /> Billet(s) gratuit(s) — aucun paiement requis
+              <Icon name="ticket" /> Billets gratuits, rien à payer
             </div>
-            <button className={styles.confirmBtn} onClick={submitFree} disabled={loading}>
-              {loading ? 'Traitement en cours…' : 'Confirmer gratuitement'}
-            </button>
+            <ModalFooter>
+              <button type="button" className={styles.confirmBtn} onClick={submitFree} disabled={loading}>
+                {loading ? 'Traitement en cours…' : 'Obtenir mes billets'}
+              </button>
+            </ModalFooter>
           </>
         ) : (
           <>
             {/* Promo code */}
             <div style={{ marginBottom: 18 }}>
-              <p className={styles.sectionLabel}>Code promo</p>
+              <label className={styles.sectionLabel} htmlFor="promo" style={{ display: 'block' }}>Code promo (facultatif)</label>
               {!promoApplied ? (
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input
                     className={styles.input}
-                    placeholder="Ex: WELCOME20"
+                    id="promo"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    placeholder="Votre code"
                     value={promoInput}
                     onChange={e => { setPromoInput(e.target.value.toUpperCase()); setPromoError('') }}
                     onKeyDown={e => e.key === 'Enter' && applyPromo()}
@@ -147,7 +152,7 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
                   />
                   <button
                     onClick={applyPromo}
-                    style={{ background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--muted)', borderRadius: 10, padding: '0 16px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    style={{ background: 'var(--bg3)', border: '1px solid var(--border)', color: 'var(--text)', borderRadius: 10, padding: '0 16px', cursor: 'pointer', fontSize: '0.9375rem', fontWeight: 500, whiteSpace: 'nowrap' }}
                   >
                     Appliquer
                   </button>
@@ -155,18 +160,20 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(34,197,94,.1)', border: '1px solid rgba(34,197,94,.3)', borderRadius: 10, padding: '10px 14px' }}>
                   <span style={{ color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600 }}>✓ {promoInput} — {promoApplied.label}</span>
-                  <button onClick={removePromo} style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '0.82rem' }}>✕ Retirer</button>
+                  <button type="button" onClick={removePromo} style={{ background: 'transparent', border: 'none', color: 'var(--text2)', cursor: 'pointer', fontSize: '0.875rem', minHeight: 40, padding: '0 8px' }}>Retirer</button>
                 </div>
               )}
               {promoError && <p style={{ color: 'var(--danger)', fontSize: '0.78rem', marginTop: 6 }}>{promoError}</p>}
             </div>
 
             {/* Payment method selector */}
-            <p className={styles.sectionLabel}>Méthode de paiement</p>
-            <div className={styles.methods}>
+            <p className={styles.sectionLabel} id="pay-method">Comment voulez-vous payer ?</p>
+            <div className={styles.methods} role="group" aria-labelledby="pay-method">
               {METHODS.map(m => (
                 <button
                   key={m.id}
+                  type="button"
+                  aria-pressed={method === m.id}
                   className={[styles.method, method === m.id ? styles.selected : ''].join(' ')}
                   onClick={() => { setMethod(m.id); setError('') }}
                 >
@@ -188,20 +195,22 @@ export function CheckoutModal({ open, cart, cartTotal, onClose, onConfirm }) {
             {method !== 'card' && (
               <div className={styles.fields}>
                 <div className={styles.group}>
-                  <label className={styles.label}>Numéro de téléphone</label>
-                  <input className={styles.input} placeholder="+228 90 00 00 00"
+                  <label className={styles.label} htmlFor="pay-phone">Numéro {method === 'flooz' ? 'Flooz' : 'Tmoney'}</label>
+                  <input className={styles.input} id="pay-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+228 90 00 00 00"
+                    aria-invalid={!!error} aria-describedby={error ? 'pay-error' : undefined}
                     value={phone} onChange={e => setPhone(e.target.value)} />
                 </div>
               </div>
             )}
 
-            {error && (
-              <p style={{ color: 'var(--danger)', fontSize: '0.82rem', marginBottom: 10 }}>{error}</p>
-            )}
-
-            <button className={styles.confirmBtn} onClick={submit} disabled={loading}>
-              {loading ? 'Traitement en cours…' : `Confirmer le paiement — ${finalTotal.toLocaleString('fr-FR')} FCFA`}
-            </button>
+            <ModalFooter>
+              {error && (
+                <p id="pay-error" role="alert" style={{ color: 'var(--danger)', fontSize: '0.875rem', marginBottom: 8 }}>{error}</p>
+              )}
+              <button type="button" className={styles.confirmBtn} onClick={submit} disabled={loading}>
+                {loading ? 'Traitement en cours…' : `Payer ${finalTotal.toLocaleString('fr-FR')} FCFA`}
+              </button>
+            </ModalFooter>
           </>
         )}
       </ModalBody>

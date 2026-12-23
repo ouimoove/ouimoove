@@ -24,7 +24,7 @@ export function ErrorBanner({ msg, onRetry }) {
 export const inputStyle = {
   width: '100%', background: '#fff', border: '1px solid var(--line)',
   borderRadius: 10, padding: '10px 12px', color: 'var(--text)',
-  fontSize: '0.9375rem', outline: 'none', boxSizing: 'border-box',
+  fontSize: '1rem', minHeight: 44, outline: 'none', boxSizing: 'border-box',
 }
 export const labelStyle = { display: 'block', fontSize: '0.875rem', fontWeight: 500, color: 'var(--text)', marginBottom: 6 }
 export const groupStyle = { marginBottom: 16 }

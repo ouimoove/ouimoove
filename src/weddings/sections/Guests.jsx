@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useI18n } from '../i18n.jsx'
 import { useWedding } from '../store/WeddingStore.jsx'
 import { useUI } from '../components/uiContext.js'
-import { Btn, Card, Chip, ConfirmBtn, Empty, Field, Input, InlineNumber, PageHead, Progress, Select, Seg, Sheet, Textarea, cx, styles as s } from '../components/ui.jsx'
+import { AddCard, Btn, Card, Chip, ConfirmBtn, Empty, Field, Input, InlineNumber, PageHead, Progress, Select, Seg, Sheet, Textarea, cx, styles as s } from '../components/ui.jsx'
 import { GUEST_GROUPS, PRIORITIES, RSVP_LABELS } from '../data/templates.js'
 import { guestStats, seatsOf, sortGuests, suggestCut } from '../lib/guests.js'
 import { firstWord, coupleNames, csv, downloadBlob, waLink } from '../lib/basics.js'
@@ -112,8 +112,8 @@ export function Guests() {
       </Card>
 
       {canEdit && (
-        <Card tight>
-          <form className={s.rowWrap} onSubmit={addGuest} style={{ alignItems: 'flex-end' }}>
+        <AddCard label={tx('Ajouter un invité', 'Add a guest')} open={!rows.guests.length}>
+          <form className={s.addForm} onSubmit={addGuest}>
             <Field label={tx('Nom', 'Name')} className={s.growWide}><Input value={draft.name} maxLength={120} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder={tx('Ex. : Tonton Kodjo et Tata Ama', 'e.g. Uncle Kodjo and Auntie Ama')} /></Field>
             <Field group label={tx('Côté', 'Side')}>
               <Seg value={draft.side} onChange={(v) => setDraft({ ...draft, side: v })} options={[{ value: 'groom', label: sides.groom }, { value: 'bride', label: sides.bride }, { value: 'both', label: sides.both }]} />
@@ -121,13 +121,13 @@ export function Guests() {
             <Field label={tx('Groupe', 'Group')}>
               <Select value={draft.grp} onChange={(e) => setDraft({ ...draft, grp: e.target.value })}>{Object.entries(GUEST_GROUPS).map(([id, v]) => <option key={id} value={id}>{L(v)}</option>)}</Select>
             </Field>
-            <Field label={tx('Places', 'Seats')} hint={tx('+1, enfants…', '+1, children…')}><Input type="number" min={1} max={50} value={draft.seats} onChange={(e) => setDraft({ ...draft, seats: e.target.value })} style={{ width: 80 }} /></Field>
+            <Field label={tx('Places (+1, enfants…)', 'Seats (+1, children…)')}><Input type="number" min={1} max={50} value={draft.seats} onChange={(e) => setDraft({ ...draft, seats: e.target.value })} /></Field>
             <Field label={tx('Priorité', 'Priority')}>
               <Select value={draft.priority} onChange={(e) => setDraft({ ...draft, priority: e.target.value })}>{Object.entries(PRIORITIES).map(([id, v]) => <option key={id} value={id}>{L(v)}</option>)}</Select>
             </Field>
             <Btn type="submit" variant="primary">{tx('Ajouter', 'Add')}</Btn>
           </form>
-        </Card>
+        </AddCard>
       )}
 
       <div className={s.spread}>
@@ -140,7 +140,7 @@ export function Guests() {
           <Seg label={tx('Côté', 'Side')} value={sideFilter} onChange={setSideFilter} options={[{ value: 'all', label: tx('Tous', 'All') }, { value: 'groom', label: sides.groom }, { value: 'bride', label: sides.bride }]} />
         </div>
         <div className={s.rowWrap}>
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx('Rechercher…', 'Search…')} style={{ width: 180 }} aria-label={tx('Rechercher un invité', 'Search guests')} />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx('Rechercher…', 'Search…')} style={{ flex: '1 1 180px', width: 180 }} aria-label={tx('Rechercher un invité', 'Search guests')} />
           {canEdit && view === 'board' && undo && <Btn size="sm" variant="ghost" onClick={undoCut}>{tx('Annuler', 'Undo')}</Btn>}
           {canEdit && view === 'board' && <Btn size="sm" variant="accent" onClick={cut} disabled={!cap}>{tx('Proposer la sélection', 'Suggest the cut')}</Btn>}
         </div>
@@ -215,7 +215,7 @@ function GuestCard({ g, col, sides, onMove, onEdit, canEdit }) {
           ? <Chip onClick={() => update('guests', g.id, { priority: (g.priority % 3) + 1 })} tone={g.priority === 1 ? 'good' : undefined} title={tx('Changer la priorité', 'Change priority')}>{L(PRIORITIES[g.priority])}</Chip>
           : <Chip>{L(PRIORITIES[g.priority])}</Chip>}
         {g.status === 'in' && g.rsvp !== 'pending' && <Chip tone={g.rsvp === 'yes' ? 'good' : g.rsvp === 'no' ? 'bad' : 'info'}>{L(RSVP_LABELS[g.rsvp])}</Chip>}
-        <button type="button" className={s.linkBtn} style={{ fontSize: '.74rem' }} onClick={onEdit}>{canEdit ? tx('Modifier', 'Edit') : tx('Voir', 'View')}</button>
+        <button type="button" className={s.linkBtn} onClick={onEdit}>{canEdit ? tx('Modifier', 'Edit') : tx('Voir', 'View')}</button>
       </div>
     </div>
   )

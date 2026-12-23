@@ -20,7 +20,7 @@ export function useAuthActions(store, toast, { close }) {
       close()
       return null
     }
-    toast('Compte créé ! Bienvenue ' + r.user.name, 'success')
+    toast('Compte créé. Bienvenue ' + r.user.name, 'success')
     close()
     return null
   }
@@ -49,12 +49,12 @@ export function useAuthActions(store, toast, { close }) {
 
   const logoutFromNavbar = async () => {
     await store.logout()
-    toast('À bientôt !', 'info')
+    toast('À bientôt.', 'info')
   }
 
   const logoutFromProfile = async () => {
     await store.logout()
-    toast('À bientôt !', 'info')
+    toast('À bientôt.', 'info')
     close()
   }
 

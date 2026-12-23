@@ -61,7 +61,7 @@ export function ProfileModal({
     if (!applyReason.trim()) { setApplyMsg('Expliquez brièvement votre projet.'); setApplyStatus('error'); return }
     setApplyStatus('loading')
     const result = await onApply(applyReason.trim())
-    if (result?.ok) { setApplyStatus('ok'); setApplyMsg('Demande envoyée ! Nous reviendrons vers vous.') }
+    if (result?.ok) { setApplyStatus('ok'); setApplyMsg('Demande envoyée. Nous reviendrons vers vous.') }
     else { setApplyStatus('error'); setApplyMsg(result?.error || 'Erreur lors de l\'envoi.') }
   }
 
@@ -107,18 +107,18 @@ export function ProfileModal({
         </div>
 
         <div className={styles.group}>
-          <label className={styles.label}>Nom complet</label>
-          <input className={styles.input} value={name} onChange={e => setName(e.target.value)} placeholder="Votre nom" />
+          <label className={styles.label} htmlFor="profile-name">Nom complet</label>
+          <input id="profile-name" autoComplete="name" className={styles.input} value={name} onChange={e => setName(e.target.value)} placeholder="Votre nom" />
         </div>
 
         <div className={styles.group}>
-          <label className={styles.label}>Email</label>
-          <input className={styles.input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@email.com" />
+          <label className={styles.label} htmlFor="profile-email">Email</label>
+          <input id="profile-email" autoComplete="email" className={styles.input} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@email.com" />
         </div>
 
         <div className={styles.group}>
-          <label className={styles.label}>Nouveau mot de passe <span className={styles.optional}>(laisser vide pour ne pas changer)</span></label>
-          <input className={styles.input} type="password" value={pwd} onChange={e => setPwd(e.target.value)} placeholder="••••••••" />
+          <label className={styles.label} htmlFor="profile-pwd">Nouveau mot de passe <span className={styles.optional}>(laisser vide pour ne pas changer)</span></label>
+          <input id="profile-pwd" autoComplete="new-password" className={styles.input} type="password" value={pwd} onChange={e => setPwd(e.target.value)} placeholder="••••••••" />
         </div>
 
         {error && <p className={styles.error}>{error}</p>}
@@ -131,7 +131,7 @@ export function ProfileModal({
 
             {verifStatus === 'pending' && (
               <div style={{ background: 'rgba(244,154,14,.1)', border: '1px solid rgba(244,154,14,.3)', borderRadius: 16, padding: '12px 14px' }}>
-                <p style={{ color: 'var(--orange)', fontSize: '0.85rem', fontWeight: 600, margin: 0 }}><Icon name="hourglass" /> Vérification en cours</p>
+                <p style={{ color: 'var(--orange-ink)', fontSize: '0.85rem', fontWeight: 600, margin: 0 }}><Icon name="hourglass" /> Vérification en cours</p>
                 <p style={{ color: 'var(--muted)', fontSize: '0.78rem', margin: '4px 0 0' }}>Votre document est en cours d'examen. Nous vous notifierons dès qu'une décision sera prise.</p>
               </div>
             )}
@@ -147,13 +147,13 @@ export function ProfileModal({
             {(verifStatus === null || verifStatus === 'denied') && (
               <>
                 <p style={sectionSub}>
-                  Téléchargez une pièce d'identité (CNI, passeport ou permis de conduire) pour obtenir le badge ✓ Vérifié sur votre profil.
+                  Envoyez une pièce d'identité (CNI, passeport ou permis de conduire) pour obtenir le badge ✓ Vérifié sur votre profil.
                 </p>
                 <label style={{ display: 'block', background: verifFile ? 'rgba(139,34,118,.08)' : '#fff', border: `2px dashed ${verifFile ? 'var(--purple)' : 'var(--line)'}`, borderRadius: 16, padding: '14px', textAlign: 'center', cursor: 'pointer', transition: 'background-color .16s, border-color .16s, color .16s' }}>
                   <input type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={e => setVerifFile(e.target.files?.[0] || null)} />
                   {verifFile
                     ? <span style={{ color: 'var(--purple3)', fontSize: '0.85rem', fontWeight: 600 }}><Icon name="file" /> {verifFile.name}</span>
-                    : <span style={{ color: 'var(--muted)', fontSize: '0.85rem' }}><Icon name="clip" /> Cliquez pour sélectionner votre document</span>
+                    : <span style={{ color: 'var(--muted)', fontSize: '0.85rem' }}><Icon name="clip" /> Choisir un document</span>
                   }
                 </label>
                 <button
@@ -178,6 +178,7 @@ export function ProfileModal({
             ) : (
               <>
                 <textarea
+                  aria-label="Votre projet"
                   style={{ width: '100%', background: '#fff', border: '1px solid var(--line)', borderRadius: 16, padding: '11px 14px', color: 'var(--text)', fontSize: '0.85rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
                   rows={3}
                   placeholder="Décrivez votre projet (type d'événements, ville, fréquence…)"

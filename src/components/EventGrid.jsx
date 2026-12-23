@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { EventCard } from './EventCard.jsx'
 import { FeaturedRail } from './FeaturedRail.jsx'
-import { minPrice } from '../utils/helpers.js'
+import { minPrice, matchesSearch } from '../utils/helpers.js'
 import styles from './EventGrid.module.css'
 import { Icon } from './Icon.jsx'
 
 export function EventGrid({
   events, favorites, search, filterCity, filterCategory, sortBy, maxPrice,
-  onOpenEvent, onToggleFav, loading, error, onRetry,
+  onOpenEvent, onToggleFav, onClearFilters, loading, error, onRetry,
 }) {
   const upcoming = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10)
@@ -16,8 +16,7 @@ export function EventGrid({
 
   const filtered = useMemo(() => {
     let evs = upcoming.filter((e) => {
-      const q = search.toLowerCase()
-      const matchQ = !q || e.title.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q)
+      const matchQ = matchesSearch(search, [e.title, e.desc, e.city, e.location, e.category, e.organizerName])
       const matchCat  = !filterCategory || e.category === filterCategory
       const matchCity = !filterCity || e.city === filterCity
       const matchPrice = maxPrice == null || minPrice(e) <= maxPrice
@@ -33,10 +32,12 @@ export function EventGrid({
 
   if (loading) {
     return (
-      <div className={styles.state} id="evenements">
-        <div className={styles.spinner} aria-hidden="true" />
-        <p>Chargement des événements…</p>
-      </div>
+      <section className={styles.section} id="evenements" aria-busy="true">
+        <p className={styles.loadingText} role="status">Chargement des événements…</p>
+        <div className={styles.grid} aria-hidden="true">
+          {[0, 1, 2].map((i) => <div key={i} className={styles.ghost}><i /><b /><b /><b /></div>)}
+        </div>
+      </section>
     )
   }
 
@@ -66,16 +67,26 @@ export function EventGrid({
             <span className={styles.eyebrow}>Événements</span>
             <h2 className={styles.title}>{filtersActive ? 'Résultats' : 'Tous les événements'}</h2>
           </div>
-          <span className={styles.count}>
-            {filtered.length} événement{filtered.length > 1 ? 's' : ''}
-          </span>
+          <div className={styles.headEnd}>
+            <span className={styles.count} role="status">
+              {filtered.length} événement{filtered.length > 1 ? 's' : ''}
+            </span>
+            {filtersActive && filtered.length > 0 && (
+              <button type="button" className={styles.reset} onClick={onClearFilters}>Effacer les filtres</button>
+            )}
+          </div>
         </div>
 
         {!filtered.length ? (
           <div className={styles.empty}>
             <div className={styles.stateIcon}><Icon name="search" /></div>
             <p>Aucun événement trouvé</p>
-            {filtersActive && <small>Essayez d'élargir votre recherche, votre ville ou votre budget.</small>}
+            {filtersActive && (
+              <>
+                <small>Essayez une autre ville, une autre catégorie ou un budget plus large.</small>
+                <button type="button" className={styles.retry} onClick={onClearFilters}>Voir tous les événements</button>
+              </>
+            )}
           </div>
         ) : (
           <div className={styles.grid}>

@@ -20,7 +20,7 @@
   display: inline-flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--line);
   border-radius: 10px; padding: 8px 12px;
 }
-.metaChip svg { color: var(--muted); }
+.metaChip svg { color: var(--muted); flex: none; }
 .metaChip b { color: var(--text); font-weight: 500; }
 
 .shareRow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
@@ -40,6 +40,10 @@
   transition: border-color .16s var(--ease-out), background-color .16s var(--ease-out);
 }
 .ticketOn { border-color: var(--purple); background: var(--lilac); }
+.ticketOut { background: var(--bg); }
+.ticketOut .ticketName, .ticketOut .ticketPrice { color: var(--muted); }
+.about, .buy, .ticketInfo { min-width: 0; }
+.buy { scroll-margin-top: 16px; }
 .ticketName { font-weight: 600; font-size: 1rem; color: var(--text); }
 .ticketPrice { color: var(--text); font-size: .9375rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .ticketLeft  { color: var(--muted); font-size: .8125rem; margin-top: 2px; }
@@ -55,29 +59,43 @@
 .qtyBtn:disabled { opacity: .4; cursor: not-allowed; }
 .qtyVal { min-width: 24px; text-align: center; font-weight: 600; font-size: 1.125rem; color: var(--text); font-variant-numeric: tabular-nums; }
 
-.totalRow {
-  display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; margin-top: 8px; border-top: 1.5px dashed #e3dbd2;
-}
-.totalLabel { color: var(--text2); }
-.totalVal { font-weight: 600; font-size: 1.375rem; color: var(--text); font-variant-numeric: tabular-nums; }
+/* pinned bar: what it costs and the one next step */
+.buyBar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.totals { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.totalLabel { color: var(--text2); font-size: .875rem; }
+.totalVal { font-weight: 600; font-size: 1.25rem; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .addBtn {
-  width: 100%; height: 48px; background: var(--orange); color: var(--plum); border: none; border-radius: 12px;
-  font-family: var(--font-body); font-size: 1rem; font-weight: 600; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px;
+  height: 48px; padding: 0 28px; background: var(--orange); color: var(--plum); border: none; border-radius: 12px;
+  font-family: var(--font-body); font-size: 1rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   transition: background-color .16s var(--ease-out), transform .12s var(--ease-out);
 }
 .addBtn:hover { background: #e88f05; }
 .addBtn:active { transform: scale(.98); }
 
 .pastNotice {
-  text-align: center; background: var(--bg3); border-radius: 12px; padding: 16px; color: var(--text2); font-size: .9375rem; margin-top: 4px;
+  text-align: center; background: var(--bg3); border-radius: 12px; padding: 16px; color: var(--text2); font-size: .9375rem;
 }
 
-@media (max-width: 480px) {
-  .coverImg, .imgPlaceholder { height: 180px; }
+/* Tablet and desktop: what it is on the left, tickets on the right */
+@media (min-width: 768px) {
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 40px; align-items: start; }
+  .coverImg, .imgPlaceholder { height: 280px; }
+  .shareRow { margin-bottom: 0; }
+}
+@media (min-width: 768px) and (max-width: 900px) { .cols { gap: 24px; grid-template-columns: minmax(0, 1fr) 300px; } }
+
+@media (max-width: 767px) {
+  /* room for the close button is on the picture itself */
+  .coverImg, .imgPlaceholder { height: 200px; margin-bottom: 16px; }
+  .imgPlaceholder { height: 140px; font-size: 3.5rem; }
   .title { font-size: 1.5rem; }
-  .ticketRow { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .qtyCtrl { align-self: flex-end; }
-  .totalVal { font-size: 1.25rem; }
+  .meta { flex-direction: column; gap: 8px; }
+  .shareWide { display: none; }   /* the phone's own share sheet covers it */
+  .addBtn { padding: 0 20px; }
+}
+@media (pointer: coarse) {
+  .shareBtn, .qtyBtn { height: 44px; }
+  .qtyBtn { width: 44px; }
 }

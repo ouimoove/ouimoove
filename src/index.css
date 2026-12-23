@@ -41,7 +41,12 @@
   --shadow-md: 0 8px 24px rgba(42,21,48,.08);
   --shadow-lg: 0 16px 48px rgba(42,21,48,.14);
   --ease-out:  cubic-bezier(.22,1,.36,1);
+
+  /* Height of the phone tab bar (Navbar). 0 where there isn't one, so toasts
+     and page padding can always add it. */
+  --tabbar: 0px;
 }
+@media (max-width: 767px) { :root { --tabbar: 60px; } }
 
 html { scroll-behavior: smooth; }
 
@@ -78,5 +83,19 @@ body {
 }
 :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 button, input, select, textarea { font-family: var(--font-body); }
+button, a, label, select, summary, [role="button"] { touch-action: manipulation; }
+
+/* Below 16px, iPhones zoom the whole page in when a field is tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
+
+/* Keyboard users can jump past the navigation. */
+.skip {
+  position: fixed; left: 12px; top: 8px; z-index: 300; padding: 10px 16px; border-radius: var(--radius-sm);
+  background: var(--plum); color: #fff; font-weight: 500; text-decoration: none; transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+main:focus { outline: none; }
 
 html.native-app { --sat: 0px; }

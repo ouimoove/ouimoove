@@ -1,4 +1,4 @@
-.rail { max-width: 1160px; margin: 0 auto; padding: 64px 32px 8px; position: relative; z-index: 1; }
+.rail { max-width: 1224px; margin: 0 auto; padding: 64px 32px 8px; position: relative; z-index: 1; }
 .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .eyebrow { font-weight: 500; font-size: .9375rem; color: var(--purple); }
 .title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.75rem, 3.4vw, 2.25rem); color: var(--plum); margin-top: 4px; line-height: 1.1; letter-spacing: -0.01em; }
@@ -13,7 +13,7 @@
 
 .track {
   display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-  padding: 4px 4px 24px; margin: 0 -4px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 4px 4px 24px; margin: 0 -4px; scroll-padding-left: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 .track::-webkit-scrollbar { display: none; }
 
@@ -43,10 +43,15 @@
 .line { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--muted); }
 .price { font-weight: 600; color: var(--text); font-size: .9375rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
-@media (max-width: 900px) {
-  .rail { padding: 48px 20px 4px; }
-  .arrows { display: none; }   /* touch devices just swipe */
+@media (max-width: 1024px) { .rail { padding: 40px 24px 0; } }
+@media (max-width: 767px) {
+  .rail { padding: 32px 16px 0; }
+  .head { margin-bottom: 12px; }
+  /* cards run to the edge of the screen: a hint that the row swipes */
+  .track { margin: 0 -16px; padding: 4px 16px 16px; scroll-padding-left: 16px; }
+  .art { height: 148px; }
 }
+@media (pointer: coarse) { .arrows { display: none; } }   /* touch devices just swipe */
 @media (prefers-reduced-motion: reduce) {
   .track { scroll-behavior: auto; }
 }

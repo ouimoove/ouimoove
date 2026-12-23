@@ -54,7 +54,7 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
             <div key={e.event_id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                 <span style={{ fontSize: '0.82rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' }}>{e.title}</span>
-                <span style={{ fontSize: '0.82rem', color: 'var(--muted)', flexShrink: 0 }}>{sold}{cap > 0 ? ` / ${cap}` : ''} · <b style={{ color: pct > 80 ? 'var(--danger)' : pct > 50 ? 'var(--orange)' : 'var(--success)' }}>{pct}%</b></span>
+                <span style={{ fontSize: '0.82rem', color: 'var(--muted)', flexShrink: 0 }}>{sold}{cap > 0 ? ` / ${cap}` : ''} · <b style={{ color: pct > 80 ? 'var(--danger)' : pct > 50 ? 'var(--orange-ink)' : 'var(--success)' }}>{pct}%</b></span>
               </div>
               <div style={{ background: 'var(--bg3)', borderRadius: 99, height: 8, overflow: 'hidden' }}>
                 <div style={barStyle(Math.min(pct, 100), pct > 80 ? 'var(--danger)' : pct > 50 ? 'var(--orange)' : 'var(--purple2)')} />
@@ -83,7 +83,7 @@ export function AnalyticsTab({ organizerStats, myEvents, loading, errors, onRefr
                 <div key={cat}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{cat}</span>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--orange)', fontWeight: 600 }}>{rev.toLocaleString('fr-FR')} FCFA</span>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--orange-ink)', fontWeight: 600 }}>{rev.toLocaleString('fr-FR')} FCFA</span>
                   </div>
                   <div style={{ background: 'var(--bg3)', borderRadius: 99, height: 8, overflow: 'hidden' }}>
                     <div style={barStyle((rev / maxCat) * 100, 'var(--orange)')} />

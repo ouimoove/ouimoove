@@ -33,7 +33,10 @@ main{flex:1;position:relative;min-height:0;display:flex}
 .face img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .node .face{--s:168px;margin:0 auto 8px;border:6px solid var(--leaf);box-shadow:6px 10px 0 var(--leaf2)}
 .node b,.node small{display:block;width:fit-content;max-width:160px;margin:0 auto;padding:0 6px;border-radius:8px;background:var(--bg)}
-.node b{font:700 19px/1.15 Gabarito,sans-serif;overflow-wrap:anywhere}
+.node b{font:700 var(--name,19px)/1.15 Gabarito,sans-serif;overflow-wrap:break-word}
+/* Zoomed out: the name only, a little wider than the photo */
+#stage.far .node small{display:none}
+#stage.far .node b{position:relative;left:50%;transform:translateX(-50%);width:max-content;max-width:204px;padding:0 4px;background:none;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg),0 0 10px var(--bg),0 0 10px var(--bg)}
 .node small{font-size:15px}
 .node.gone .face{filter:grayscale(1);border-color:var(--leaf2)}
 .node.sel .face{border-color:var(--hot);box-shadow:0 0 0 4px var(--hot)}
@@ -83,6 +86,8 @@ dialog h2{font-size:30px}
 label{font-weight:600;display:block}label input,label select,label textarea{margin-top:4px;font-weight:400}
 label small,.hint{font-weight:400;color:var(--soft);font-size:14px}
 .h{grid-column:span 3!important}.t{grid-column:span 2!important}
+/* side by side fields line up even when one label takes two lines */
+dialog .t{display:flex;flex-direction:column;justify-content:flex-end}
 label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input{width:22px;min-height:22px;margin:0;accent-color:var(--hot)}
 .drop{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .drop .face{--s:76px}.drop label{flex:1 1 200px}
@@ -91,8 +96,8 @@ label.ck{display:flex;align-items:center;gap:10px;min-height:44px}label.ck input
 #big{background:none;width:auto;max-width:96vw}#big img{max-width:94vw;max-height:80vh;display:block;border-radius:14px;margin-bottom:8px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#f1f9df;border-radius:26px;padding:6px 8px 6px 20px;display:flex;gap:10px;align-items:center;max-width:92vw;z-index:9;min-height:52px;border:1px solid #cfe8ae}
 #toast button{background:#cfe8ae;color:#114b32}
-@media(max-width:860px){#panel{position:absolute;inset:auto 0 0 0;width:auto;height:68%;border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 0 var(--leaf2)}#panel .top .face{--s:92px}}
-@media(max-width:600px){nav{order:3;width:100%;margin:0;justify-content:space-between}nav a{padding:9px 11px}header h1{font-size:23px;flex:1}.h{grid-column:span 6!important}.place{grid-template-columns:minmax(0,1fr)}.bday{gap:4px 14px;grid-template-columns:92px minmax(0,1fr)}.bday>span:last-child{grid-column:2}}
+@media(max-width:700px){#panel{position:absolute;inset:auto 0 0 0;width:auto;height:68%;border:0;border-radius:22px 22px 0 0;box-shadow:0 -4px 0 var(--leaf2)}#panel .top .face{--s:92px}}
+@media(max-width:600px){header h1{font-size:23px;flex:1}.h{grid-column:span 6!important}.place{grid-template-columns:minmax(0,1fr)}.bday{gap:4px 14px;grid-template-columns:92px minmax(0,1fr)}.bday>span:last-child{grid-column:2}}
 @media(prefers-reduced-motion:reduce){#stage.ease{transition:none}}
 header{padding-left:max(16px,2vw);padding-right:max(16px,2vw)}
 #pick{width:auto;max-width:min(60vw,340px);min-height:44px;background:transparent;border:0;color:#f1f9df;font:700 24px Gabarito,sans-serif;padding:0 4px}#pick option{color:#12301f;background:#fff;font-size:16px}
@@ -115,3 +120,21 @@ nav[hidden]~#lang{margin-left:auto}
 .pin b{position:absolute;left:58px;top:-5px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--hot);color:var(--hotink);font-size:14px;line-height:24px}
 .mapb{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}.mapb button{background:var(--card)}.sq{width:44px;padding:0;font-size:20px;flex:none}
 #mapc{margin-top:12px;background:var(--card);border-radius:18px;padding:12px 16px}#mapc h3{font-size:22px}#places{margin-top:22px}
+/* Tablets: the views get their own row, and the profile a narrower column */
+@media(min-width:601px) and (max-width:900px){nav{order:3;width:100%;margin:0}#lang{margin-left:auto}#panel{width:330px}}
+/* Phones: the views move to a bar at the bottom, in reach of the thumb. The bar is hidden while the tree is empty. */
+@media(max-width:600px){
+  header{flex-wrap:nowrap;gap:6px;padding:8px 12px}#acct,#lang{min-height:44px;font-size:15px}#acct{padding:0 14px}#fam{font-size:20px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:8;justify-content:space-between;gap:2px;background:var(--deep);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  nav a{flex:1 1 auto;text-align:center;padding:0 8px;font-size:15px;line-height:44px;white-space:nowrap}
+  body:has(nav:not([hidden])){padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  body:has(nav:not([hidden])) #toast{bottom:calc(68px + env(safe-area-inset-bottom))}
+  #toast{width:calc(100vw - 24px);max-width:none;justify-content:space-between}
+  #tools{left:12px;right:12px;bottom:12px}#tools #add{order:3;margin-left:auto}
+  #note{padding:2px 12px;font-size:15px;flex-wrap:nowrap;justify-content:space-between}#note button{font-size:15px;flex:none}
+  .view{padding:20px 16px 28px}#empty .row{width:100%}#empty .row button{flex:1 1 auto}
+  dialog{width:calc(100vw - 16px);max-height:calc(100% - 16px)}dialog form{padding:18px 16px}.bar button.go{flex:1}
+}
+/* The keyboard would lift the bar over the search results. */
+@media(max-width:600px) and (pointer:coarse){body:has(#q:focus) nav{display:none}body:has(#q:focus){padding-bottom:0}}
+@media(pointer:coarse){#note button{min-height:44px}.kin{min-height:52px}}

@@ -99,8 +99,12 @@ function BuyPanel({ listing, onConfirm, onCancel, busy }) {
 
       {method !== 'simulation' && (
         <div className={styles.field}>
-          <label className={styles.label}>Numéro de téléphone</label>
+          <label className={styles.label} htmlFor="resale-phone">Numéro de téléphone</label>
           <input
+            id="resale-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             className={styles.input}
             placeholder="+228 90 00 00 00"
             value={phone}
@@ -150,7 +154,7 @@ export function ResaleMarketModal({ open, listings, currentUserId, loading, onCl
   return (
     <Modal open={open} onClose={() => { setBuyingListing(null); onClose() }} size="lg">
       <ModalHeader
-        title="Marché secondaire"
+        title="Marché de revente"
         subtitle="Billets revendus par d'autres utilisateurs"
       />
       <ModalBody>
@@ -167,7 +171,7 @@ export function ResaleMarketModal({ open, listings, currentUserId, loading, onCl
               <span className={styles.searchIcon}><Icon name="search" /></span>
               <input
                 className={styles.search}
-                placeholder="Rechercher un événement, un type de billet…"
+                placeholder="Événement, type de billet…"
                 aria-label="Rechercher une annonce"
                 value={search}
                 onChange={e => setSearch(e.target.value)}

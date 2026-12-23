@@ -51,7 +51,7 @@ export function Memoir() {
 
       <div className={s.memoirCover}>
         <div className={s.rings} aria-hidden="true"><i /><i /></div>
-        <div className={s.tiny + ' ' + s.muted} style={{ letterSpacing: '.2em', textTransform: 'uppercase', fontWeight: 700 }}>{tx('Le mariage de', 'The wedding of')}</div>
+        <div className={s.tiny + ' ' + s.muted} style={{ fontWeight: 500 }}>{tx('Le mariage de', 'The wedding of')}</div>
         <div style={{ margin: '8px 0' }}><Names wedding={wedding} size="clamp(2.4rem, 6vw, 3.4rem)" /></div>
         {st.main && <div>{longDate(st.main)}</div>}
         {wedding.hashtag && <div style={{ marginTop: 10 }}><Chip tone="gold">{wedding.hashtag}</Chip></div>}
@@ -61,7 +61,7 @@ export function Memoir() {
       <div className={s.stats}>
         <Stat value={st.prepDays} label={tx('jours de préparation', 'days of planning')} />
         <Stat value={st.steps} label={tx('étapes célébrées', 'steps celebrated')} />
-        <Stat value={st.invitedSeats} label={tx('places d’invités', 'guest seats')} sub={`${st.groomSeats} · ${st.brideSeats}`} />
+        <Stat value={st.invitedSeats} label={tx('places d’invités', 'guest seats')} sub={`${wedding.groom_name || tx('Lui', 'His')} ${st.groomSeats} · ${wedding.bride_name || tx('Elle', 'Hers')} ${st.brideSeats}`} />
         <Stat value={st.confirmed} label={tx('présences confirmées', 'confirmed guests')} />
         <Stat value={`${st.tasksDone}/${st.tasks}`} label={tx('tâches accomplies', 'tasks completed')} />
         <Stat value={st.vendors} label={tx('prestataires réservés', 'vendors booked')} />

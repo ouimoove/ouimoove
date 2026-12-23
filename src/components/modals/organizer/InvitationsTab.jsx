@@ -64,7 +64,7 @@ export function InvitationsTab({ myEvents, onInvite, onLoadInvitations, toast })
               ))}
             </select>
             {selectedEvent && !selectedEvent.isPrivate && (
-              <p style={{ color: 'var(--orange)', fontSize: '0.78rem', marginTop: 6 }}><Icon name="alert" /> Cet événement est public. Les invitations fonctionnent mais tout le monde peut y accéder.</p>
+              <p style={{ color: 'var(--orange-ink)', fontSize: '0.78rem', marginTop: 6 }}><Icon name="alert" /> Cet événement est public. Les invitations fonctionnent mais tout le monde peut y accéder.</p>
             )}
           </div>
 

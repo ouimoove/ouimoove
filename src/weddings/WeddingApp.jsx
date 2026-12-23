@@ -227,8 +227,8 @@ function Workspace({ section }) {
       </nav>
       <main className={s.main}>
         {isLocal && (
-          <div className={cx(s.banner, s.bannerWarn)}>
-            <span>{tx('Ce plan est enregistré sur cet appareil uniquement. Créez un compte gratuit pour le sauvegarder, le partager avec votre partenaire et publier votre site.', 'This plan is saved on this device only. Create a free account to save it, share it with your partner and publish your website.')}</span>
+          <div className={cx(s.banner, s.bannerWarn, current.id && s.bannerSlim)}>
+            <span>{current.id ? tx('Plan enregistré sur cet appareil uniquement.', 'Plan saved on this device only.') : tx('Ce plan est enregistré sur cet appareil uniquement. Créez un compte gratuit pour le sauvegarder, le partager avec votre partenaire et publier votre site.', 'This plan is saved on this device only. Create a free account to save it, share it with your partner and publish your website.')}</span>
             <Btn size="sm" variant="primary" onClick={() => openAuth('signup', tx('Votre plan sera ajouté à votre compte.', 'Your plan will be added to your account.'))}>{tx('Créer un compte', 'Create an account')}</Btn>
           </div>
         )}

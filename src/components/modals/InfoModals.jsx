@@ -198,20 +198,20 @@ export function ContactModal({ open, onClose, onSubmit, user, toast }) {
         ) : (
           <>
             <div style={{ marginBottom: 14 }}>
-              <label style={fieldLabel}>Nom complet *</label>
-              <input style={fieldInput} value={name} onChange={e => setName(e.target.value)} placeholder="Votre nom" maxLength={100} />
+              <label style={fieldLabel} htmlFor="contact-name">Nom complet *</label>
+              <input id="contact-name" autoComplete="name" style={fieldInput} value={name} onChange={e => setName(e.target.value)} placeholder="Votre nom" maxLength={100} />
             </div>
             <div style={{ marginBottom: 14 }}>
-              <label style={fieldLabel}>Email *</label>
-              <input style={fieldInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@email.com" maxLength={254} />
+              <label style={fieldLabel} htmlFor="contact-email">Email *</label>
+              <input id="contact-email" autoComplete="email" style={fieldInput} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="vous@email.com" maxLength={254} />
             </div>
             <div style={{ marginBottom: 14 }}>
-              <label style={fieldLabel}>Sujet</label>
-              <input style={fieldInput} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Objet de votre message" maxLength={150} />
+              <label style={fieldLabel} htmlFor="contact-subject">Sujet</label>
+              <input id="contact-subject" style={fieldInput} value={subject} onChange={e => setSubject(e.target.value)} placeholder="Objet de votre message" maxLength={150} />
             </div>
             <div style={{ marginBottom: 18 }}>
-              <label style={fieldLabel}>Message *</label>
-              <textarea style={{ ...fieldInput, minHeight: 120, resize: 'vertical' }} value={message} onChange={e => setMessage(e.target.value)} placeholder="Comment pouvons-nous vous aider ?" maxLength={5000} />
+              <label style={fieldLabel} htmlFor="contact-message">Message *</label>
+              <textarea id="contact-message" style={{ ...fieldInput, minHeight: 120, resize: 'vertical' }} value={message} onChange={e => setMessage(e.target.value)} placeholder="Comment pouvons-nous vous aider ?" maxLength={5000} />
             </div>
             <button style={{ ...primaryBtn, width: '100%', opacity: loading ? 0.6 : 1 }} onClick={submit} disabled={loading}>
               {loading ? 'Envoi…' : 'Envoyer le message'}

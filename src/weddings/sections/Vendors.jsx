@@ -108,7 +108,7 @@ function Directory() {
               {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{L(c)}</option>)}
             </Select>
           </div>
-          <div className={s.catPills}>
+          <div className={cx(s.catPills, s.pillRow)}>
             <Chip tone={cat === 'all' ? 'plum' : undefined} onClick={() => setCat('all')}>{tx('Tous', 'All')}</Chip>
             {VENDOR_CATEGORIES.map((c) => (
               <Chip key={c.id} tone={cat === c.id ? 'plum' : undefined} onClick={() => setCat(c.id)}><Icon glyph={c.icon} /> {L(c)}{counts[c.id] ? ` · ${counts[c.id]}` : ''}</Chip>

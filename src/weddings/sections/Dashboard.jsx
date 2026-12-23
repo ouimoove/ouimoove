@@ -44,7 +44,7 @@ export function Dashboard() {
   return (
     <>
       <section className={s.welcome}>
-        <div className={s.tiny + ' ' + s.muted} style={{ textTransform: 'uppercase', letterSpacing: '.12em', fontWeight: 700 }}>
+        <div className={s.tiny + ' ' + s.muted} style={{ fontWeight: 500 }}>
           {tx('Le mariage de', 'The wedding of')}
         </div>
         <Names wedding={wedding} className={s.welcomeNames} size="clamp(2.1rem, 5vw, 3.2rem)" />
@@ -55,7 +55,7 @@ export function Dashboard() {
           </div>
         ) : (
           <p className={s.countLabel} style={{ marginTop: 10 }}>
-            {events.some((e) => e.event_date) ? tx('Toutes vos étapes datées sont passées. Félicitations !', 'All your dated steps are behind you. Congratulations!') : tx('Ajoutez vos dates pour lancer le compte à rebours.', 'Add your dates to start the countdown.')}
+            {events.some((e) => e.event_date) ? tx('Toutes vos étapes datées sont passées. Félicitations.', 'All your dated steps are behind you. Congratulations.') : tx('Ajoutez vos dates pour lancer le compte à rebours.', 'Add your dates to start the countdown.')}
           </p>
         )}
         {wedding.hashtag && <div style={{ marginTop: 10 }}><Chip tone="gold">{wedding.hashtag}</Chip></div>}

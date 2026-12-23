@@ -6,6 +6,12 @@
 .empty p { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--plum); }
 .emptySub { font-family: var(--font-body) !important; font-weight: 400 !important; font-size: .9rem !important; color: var(--muted) !important; margin-top: 4px; }
 
+.browseBtn {
+  margin-top: 20px; height: 44px; padding: 0 16px; cursor: pointer; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); color: var(--text); font-size: .9375rem; font-weight: 500;
+}
+.browseBtn:hover { background: var(--bg3); border-color: #d6cdc3; }
+
 /* ── Ticket: a boarding-pass style card ── */
 .ticket {
   position: relative; overflow: hidden; margin-bottom: 24px;
@@ -113,4 +119,4 @@
   .itemsList { padding: 12px 18px 18px; }
   .resaleForm { flex-wrap: wrap; }
 }
-
+@media (pointer: coarse) { .btnResale, .btnGhostSm, .btnDangerSm, .btnSell, .resaleInput { height: 44px; } .btnGhostSm { width: 44px; } }

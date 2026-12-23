@@ -6,6 +6,11 @@
 .empty p { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; color: var(--plum); }
 .emptySub { font-family: var(--font-body) !important; font-weight: 400 !important; font-size: .9rem !important; color: var(--muted) !important; margin-top: 4px; }
 
+.browseBtn {
+  margin-top: 20px; height: 44px; padding: 0 16px; cursor: pointer; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); color: var(--text); font-size: .9375rem; font-weight: 500;
+}
+.browseBtn:hover { background: var(--bg3); border-color: #d6cdc3; }
 .list { display: flex; flex-direction: column; gap: 8px; }
 .row {
   display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 12px;
@@ -45,3 +50,4 @@
   .viewBtn { flex: 1; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .row { animation: none; } }
+@media (pointer: coarse) { .viewBtn, .removeBtn { height: 44px; } .removeBtn { width: 44px; } }

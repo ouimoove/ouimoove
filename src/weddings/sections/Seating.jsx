@@ -133,7 +133,7 @@ export function Seating() {
                   <div className={s.row}>
                     <span className={cx(s.tableRing, t.shape === 'rect' && s.tableRect)}>{used}/{t.capacity}</span>
                     <div className={s.grow} onClick={(e) => e.stopPropagation()}>
-                      {canEdit ? <InlineText value={t.name} maxLength={60} onSave={(name) => name && update('tables', t.id, { name })} style={{ fontWeight: 700 }} /> : <b>{t.name}</b>}
+                      {canEdit ? <InlineText wrap aria-label={tx('Nom de la table', 'Table name')} value={t.name} maxLength={60} onSave={(name) => name && update('tables', t.id, { name })} style={{ fontWeight: 600 }} /> : <b>{t.name}</b>}
                       <div className={s.row} style={{ gap: 4, paddingLeft: 7 }}>
                         <span className={s.tiny + ' ' + s.muted}>{tx('places', 'seats')}</span>
                         {canEdit ? <InlineNumber value={t.capacity} min={1} max={100} onSave={(capacity) => update('tables', t.id, { capacity })} style={{ width: 52, fontSize: '.8rem' }} aria-label={tx('Nombre de places', 'Number of seats')} /> : t.capacity}

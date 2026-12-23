@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Modal, ModalHeader, ModalBody } from '../Modal.jsx'
 import { TermsBody } from './InfoModals.jsx'
 import { clickable } from '../../utils/helpers.js'
@@ -13,6 +13,33 @@ const GoogleIcon = () => (
     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.29-8.16 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
   </svg>
 )
+
+// A labelled field. Passwords get a show/hide button: typing blind on a phone
+// keyboard is the most common reason a sign-in fails.
+function Field({ label, type = 'text', value, onChange, onEnter, error, ...rest }) {
+  const id = useId()
+  const [shown, setShown] = useState(false)
+  const secret = type === 'password'
+  return (
+    <div className={styles.group}>
+      <label className={styles.label} htmlFor={id}>{label}</label>
+      <div className={styles.inputWrap}>
+        <input
+          id={id} className={[styles.input, secret ? styles.inputSecret : ''].join(' ')}
+          type={secret && shown ? 'text' : type}
+          value={value} onChange={(e) => onChange(e.target.value)}
+          onKeyDown={onEnter ? (e) => e.key === 'Enter' && onEnter() : undefined}
+          {...rest}
+        />
+        {secret && (
+          <button type="button" className={styles.reveal} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
+            {shown ? 'Masquer' : 'Afficher'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 function LoginForm({ onLogin, onGoogle, onSwitch }) {
   const [email, setEmail] = useState('')
@@ -34,31 +61,21 @@ function LoginForm({ onLogin, onGoogle, onSwitch }) {
       </button>
       <div className={styles.divider}><span>ou par email</span></div>
 
-      <div className={styles.group}>
-        <label className={styles.label}>Email</label>
-        <input className={styles.input} type="email" placeholder="vous@email.com"
-          value={email} onChange={e => setEmail(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()} />
-      </div>
-      <div className={styles.group}>
-        <label className={styles.label}>Mot de passe</label>
-        <input className={styles.input} type="password" placeholder="••••••••"
-          value={pwd} onChange={e => setPwd(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()} />
-      </div>
+      <Field label="Email" type="email" value={email} onChange={setEmail} onEnter={submit} autoComplete="email" placeholder="vous@email.com" />
+      <Field label="Mot de passe" type="password" value={pwd} onChange={setPwd} onEnter={submit} autoComplete="current-password" />
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
       <button className={styles.submitBtn} onClick={submit} disabled={loading}>
         {loading ? 'Connexion…' : 'Se connecter'}
       </button>
 
       <p className={styles.switchTxt}>
-        <span className={styles.link} {...clickable(() => onSwitch('forgot'))}>Mot de passe oublié ?</span>
+        <button type="button" className={styles.link} onClick={() => onSwitch('forgot')}>Mot de passe oublié ?</button>
       </p>
       <p className={styles.switchTxt}>
         Pas encore de compte ?{' '}
-        <span className={styles.link} {...clickable(() => onSwitch('signup'))}>S'inscrire</span>
+        <button type="button" className={styles.link} onClick={() => onSwitch('signup')}>S'inscrire</button>
       </p>
     </>
   )
@@ -94,21 +111,16 @@ function ForgotForm({ onForgot, onSwitch }) {
 
   return (
     <>
-      <div className={styles.group}>
-        <label className={styles.label}>Email</label>
-        <input className={styles.input} type="email" placeholder="vous@email.com"
-          value={email} onChange={e => setEmail(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()} />
-      </div>
+      <Field label="Email" type="email" value={email} onChange={setEmail} onEnter={submit} autoComplete="email" placeholder="vous@email.com" />
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
       <button className={styles.submitBtn} onClick={submit} disabled={loading}>
         {loading ? 'Envoi…' : 'Envoyer le lien'}
       </button>
 
       <p className={styles.switchTxt}>
-        <span className={styles.link} {...clickable(() => onSwitch('login'))}>← Retour à la connexion</span>
+        <button type="button" className={styles.link} onClick={() => onSwitch('login')}>← Retour à la connexion</button>
       </p>
     </>
   )
@@ -131,19 +143,10 @@ function ResetForm({ onReset }) {
 
   return (
     <>
-      <div className={styles.group}>
-        <label className={styles.label}>Nouveau mot de passe</label>
-        <input className={styles.input} type="password" placeholder="min. 6 caractères"
-          value={pwd} onChange={e => setPwd(e.target.value)} />
-      </div>
-      <div className={styles.group}>
-        <label className={styles.label}>Confirmer le mot de passe</label>
-        <input className={styles.input} type="password" placeholder="••••••••"
-          value={pwd2} onChange={e => setPwd2(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()} />
-      </div>
+      <Field label="Nouveau mot de passe" type="password" value={pwd} onChange={setPwd} autoComplete="new-password" placeholder="min. 6 caractères" />
+      <Field label="Confirmer le mot de passe" type="password" value={pwd2} onChange={setPwd2} onEnter={submit} autoComplete="new-password" />
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
       <button className={styles.submitBtn} onClick={submit} disabled={loading}>
         {loading ? 'Mise à jour…' : 'Enregistrer le mot de passe'}
@@ -215,38 +218,17 @@ function SignupForm({ onSignup, onGoogle, onSwitch }) {
         </div>
       </div>
 
-      <div className={styles.group}>
-        <label className={styles.label}>{isBusiness ? 'Nom du contact' : 'Nom complet'}</label>
-        <input className={styles.input} type="text" placeholder="Amina Traoré"
-          value={name} onChange={e => setName(e.target.value)} />
-      </div>
+      <Field label={isBusiness ? 'Nom du contact' : 'Nom complet'} type="text" value={name} onChange={setName} autoComplete="name" placeholder="Amina Traoré" />
 
       {isBusiness && (
         <>
-          <div className={styles.group}>
-            <label className={styles.label}>Nom de l’entreprise</label>
-            <input className={styles.input} type="text" placeholder="Ex. Aurum Events"
-              value={businessName} onChange={e => setBusinessName(e.target.value)} />
-          </div>
-          <div className={styles.group}>
-            <label className={styles.label}>Téléphone</label>
-            <input className={styles.input} type="tel" placeholder="+228 90 00 00 00"
-              value={phone} onChange={e => setPhone(e.target.value)} />
-          </div>
+          <Field label="Nom de l’entreprise" type="text" value={businessName} onChange={setBusinessName} autoComplete="organization" placeholder="Ex. Aurum Events" />
+          <Field label="Téléphone" type="tel" value={phone} onChange={setPhone} autoComplete="tel" placeholder="+228 90 00 00 00" />
         </>
       )}
 
-      <div className={styles.group}>
-        <label className={styles.label}>Email</label>
-        <input className={styles.input} type="email" placeholder="vous@email.com"
-          value={email} onChange={e => setEmail(e.target.value)} />
-      </div>
-      <div className={styles.group}>
-        <label className={styles.label}>Mot de passe</label>
-        <input className={styles.input} type="password" placeholder="min. 6 caractères"
-          value={pwd} onChange={e => setPwd(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()} />
-      </div>
+      <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="vous@email.com" />
+      <Field label="Mot de passe" type="password" value={pwd} onChange={setPwd} onEnter={submit} autoComplete="new-password" placeholder="min. 6 caractères" />
 
       <label className={styles.terms}>
         <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
@@ -259,7 +241,7 @@ function SignupForm({ onSignup, onGoogle, onSwitch }) {
         </span>
       </label>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
 
       <button className={styles.submitBtn} onClick={submit} disabled={loading || !agreed}>
         {loading ? 'Création…' : 'Créer le compte'}
@@ -267,25 +249,26 @@ function SignupForm({ onSignup, onGoogle, onSwitch }) {
 
       <p className={styles.switchTxt}>
         Déjà un compte ?{' '}
-        <span className={styles.link} {...clickable(() => onSwitch('login'))}>Se connecter</span>
+        <button type="button" className={styles.link} onClick={() => onSwitch('login')}>Se connecter</button>
       </p>
     </>
   )
 }
 
 const HEADERS = {
-  login:  { title: 'Connexion',              subtitle: 'Content de vous revoir !' },
+  login:  { title: 'Connexion',              subtitle: 'Content de vous revoir' },
   signup: { title: 'Créer un compte',        subtitle: 'Rejoignez la communauté OuiMoove' },
   forgot: { title: 'Mot de passe oublié',    subtitle: 'Nous vous envoyons un lien de réinitialisation' },
   reset:  { title: 'Nouveau mot de passe',   subtitle: 'Choisissez un nouveau mot de passe' },
 }
 
-export function AuthModal({ mode, onClose, onSwitch, onLogin, onSignup, onGoogle, onForgot, onReset }) {
+// reason: why the visitor was asked to sign in, shown instead of the greeting.
+export function AuthModal({ mode, reason, onClose, onSwitch, onLogin, onSignup, onGoogle, onForgot, onReset }) {
   const header = HEADERS[mode]
 
   return (
     <Modal open={!!header} onClose={onClose}>
-      <ModalHeader title={header?.title} subtitle={header?.subtitle} />
+      <ModalHeader title={header?.title} subtitle={(mode === 'login' || mode === 'signup') && reason ? reason : header?.subtitle} />
       <ModalBody>
         {mode === 'login'  && <LoginForm onLogin={onLogin} onGoogle={onGoogle} onSwitch={onSwitch} />}
         {mode === 'signup' && <SignupForm onSignup={onSignup} onGoogle={onGoogle} onSwitch={onSwitch} />}

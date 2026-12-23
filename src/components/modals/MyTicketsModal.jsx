@@ -160,7 +160,7 @@ function TicketCard({ purchase, myListings, toast, onListForResale, onCancelList
   )
 }
 
-export function MyTicketsModal({ open, purchases, myListings, onClose, toast, onListForResale, onCancelListing }) {
+export function MyTicketsModal({ open, purchases, myListings, onClose, onBrowse, toast, onListForResale, onCancelListing }) {
   return (
     <Modal open={open} onClose={onClose} size="lg">
       <ModalHeader title="Mes billets" />
@@ -170,6 +170,7 @@ export function MyTicketsModal({ open, purchases, myListings, onClose, toast, on
             <div className={styles.emptyIcon}><Icon name="ticket" /></div>
             <p>Aucun billet pour le moment</p>
             <p className={styles.emptySub}>Vos billets apparaîtront ici après votre premier achat</p>
+            <button type="button" className={styles.browseBtn} onClick={onBrowse}>Voir les événements</button>
           </div>
         ) : (
           purchases.map(p => (

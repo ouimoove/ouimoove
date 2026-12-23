@@ -14,7 +14,7 @@ export function useCheckoutFlow(store, toast, { open, close }) {
   // realtime "just paid" event doesn't celebrate twice for the same order.
   const celebratedOrders = useRef(new Set())
 
-  const celebrateOrder = (orderId, message = 'Paiement confirmé ! Vos billets sont disponibles.') => {
+  const celebrateOrder = (orderId, message = 'Paiement confirmé. Vos billets sont disponibles.') => {
     if (!orderId || celebratedOrders.current.has(orderId)) return
     celebratedOrders.current.add(orderId)
     // In the native app the FedaPay checkout is an in-app browser sheet on
@@ -36,10 +36,11 @@ export function useCheckoutFlow(store, toast, { open, close }) {
 
   const handleAddToCart = (event, selections) => {
     const result = store.addToCart(event, selections)
-    if (!result) { toast('Sélectionnez au moins 1 billet', 'error'); return }
-    if (result.error) { toast(result.error, 'error'); return }
-    toast('Billets ajoutés au panier', 'success')
-    close()
+    if (!result) { toast('Sélectionnez au moins 1 billet', 'error'); return false }
+    if (result.error) { toast(result.error, 'error'); return false }
+    // Straight to the cart: it confirms what was added, and paying is one tap away.
+    open('cart')
+    return true
   }
 
   const handlePurchase = async (method, phone, discountAmount = 0, promoCode = '') => {
@@ -60,7 +61,7 @@ export function useCheckoutFlow(store, toast, { open, close }) {
     if (!result) { toast('Achat impossible. Réessayez.', 'error'); return result }
     if (result.error) { toast(result.error, 'error'); return result }
     if (result.redirect) { await openCheckout(result.redirect); return result }
-    celebrateOrder(result.orderId, 'Billet acheté ! Disponible dans Mes Billets.')
+    celebrateOrder(result.orderId, 'Billet acheté. Il est disponible dans Mes Billets.')
     return result
   }
 

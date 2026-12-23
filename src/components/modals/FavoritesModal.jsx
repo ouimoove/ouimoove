@@ -4,7 +4,7 @@ import styles from './FavoritesModal.module.css'
 import { Icon } from '../Icon.jsx'
 import { DateStub } from '../DateStub.jsx'
 
-export function FavoritesModal({ open, events, favorites, onClose, onOpenEvent, onToggleFav }) {
+export function FavoritesModal({ open, events, favorites, onClose, onBrowse, onOpenEvent, onToggleFav }) {
   const favEvents = events.filter((e) => favorites.includes(e.id))
 
   return (
@@ -18,7 +18,8 @@ export function FavoritesModal({ open, events, favorites, onClose, onOpenEvent, 
           <div className={styles.empty}>
             <div className={styles.emptyIcon}><Icon name="heart" /></div>
             <p>Aucun favori pour le moment</p>
-            <p className={styles.emptySub}>Cliquez sur <Icon name="heart" /> sur un événement pour le sauvegarder</p>
+            <p className={styles.emptySub}>Touchez <Icon name="heart" /> sur un événement pour le sauvegarder</p>
+            <button type="button" className={styles.browseBtn} onClick={onBrowse}>Voir les événements</button>
           </div>
         ) : (
           <div className={styles.list}>
