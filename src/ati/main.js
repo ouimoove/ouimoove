@@ -135,7 +135,7 @@ function drawTree() {
   const mine = me()
   stage.innerHTML = `<svg width="1" height="1" aria-hidden="true"><g fill="none" stroke="var(--wood)" stroke-linecap="round">${br}</g><g fill="var(--sprig)">${lf}</g></svg>${
     ids.sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x).map((i) => `<button class="node${people[i].gone ? ' gone' : ''}${i === sel ? ' sel' : ''}" data-open="${esc(i)}" style="left:${pos[i].x}px;top:${pos[i].y}px">${face(people[i])}<b>${esc(shown(people[i]))}</b><small>${esc([i === mine ? t('Vous', 'You') : '', years(people[i])].filter(Boolean).join(', '))}</small></button>`).join('')}`
-  if (!fitted && view === 'arbre') { fit(false); fitted = true; if (cam.k < 0.27 && map.pos[mine]) { cam.k = 0.27; centre(mine, 0.27, false) } }
+  if (!fitted && view === 'arbre') { firstView(); fitted = true }
 }
 function move(ease) {
   const s = $('#stage')
@@ -151,30 +151,46 @@ function room() {
   const el = $('#tree')
   return { w: el.clientWidth, h: el.clientHeight * (!$('#panel').hidden && window.innerWidth <= 700 ? 0.32 : 1) }
 }
+function edges() {
+  const v = Object.values(map.pos)
+  const lim = (f, k) => v.reduce((m, p) => f(m, p[k]), v[0][k])
+  return { x0: lim(Math.min, 'x') - 110, x1: lim(Math.max, 'x') + 110, y0: lim(Math.min, 'y') - 60, y1: lim(Math.max, 'y') + 270 }
+}
 let fitW = 0 // width the tree was last fitted to
 function fit(ease = true) {
   if (!map) return
-  const v = Object.values(map.pos)
   const r = room()
   fitW = r.w
-  const lim = (f, k) => v.reduce((m, p) => f(m, p[k]), v[0][k])
-  const x0 = lim(Math.min, 'x') - 110
-  const x1 = lim(Math.max, 'x') + 110
-  const y0 = lim(Math.min, 'y') - 60
-  const y1 = lim(Math.max, 'y') + 270
+  const { x0, x1, y0, y1 } = edges()
   cam.k = Math.max(0.12, Math.min(1.25, r.w / (x1 - x0), (r.h - 64) / (y1 - y0)))
   cam.x = (r.w - (x0 + x1) * cam.k) / 2
   cam.y = (r.h - 64 - (y0 + y1) * cam.k) / 2 + 4
   move(ease)
 }
-function centre(id, least = 0.75, ease = true) {
+// How the tree opens: everyone, or for a family too big to read that way, the
+// part around you, filled to the edges of the screen.
+function firstView() {
+  fit(false)
+  const p = map?.pos[me()]
+  if (!p || cam.k >= 0.27) return
+  const k = cam.k = 0.27
+  const r = room()
+  const { x0, x1, y0, y1 } = edges()
+  const place = (at, size, from, to) => (to - from) * k <= size
+    ? (size - (from + to) * k) / 2
+    : Math.min(-from * k, Math.max(size - to * k, size / 2 - at * k))
+  cam.x = place(p.x, r.w, x0, x1)
+  cam.y = place(p.y + 120, r.h - 64, y0, y1) + 4
+  move(false)
+}
+function centre(id) {
   const p = map?.pos[id]
   if (!p || view !== 'arbre') return
   const r = room()
-  cam.k = Math.max(cam.k, least)
+  cam.k = Math.max(cam.k, 0.75)
   cam.x = r.w / 2 - p.x * cam.k
   cam.y = r.h / 2 - (p.y + 120) * cam.k
-  move(ease)
+  move(true)
 }
 function zoom(f, x, y) {
   const k = Math.max(0.12, Math.min(2.5, cam.k * f))
@@ -1071,7 +1087,7 @@ $('main').addEventListener('click', (e) => { const b = e.target.closest('[data-o
   }, { passive: false })
   T.addEventListener('scroll', () => { T.scrollTop = 0; T.scrollLeft = 0 })
   T.addEventListener('focusin', (e) => { if (e.target.matches('.node:focus-visible') && !pt.size) centre(e.target.dataset.open) })
-  new ResizeObserver(() => { if (fitted && !sel && T.clientWidth && T.clientWidth !== fitW) fit(false) }).observe(T)
+  new ResizeObserver(() => { if (fitted && !sel && T.clientWidth && T.clientWidth !== fitW) firstView() }).observe(T)
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && loaded && !unwatch && !dlg.open) reload().catch(() => {}) })
 
